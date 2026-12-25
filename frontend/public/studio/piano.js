@@ -16,7 +16,7 @@ let running = false, last = 0, dirty = true, boot = calm ? 9 : 0, playing = 0, p
 const count = () => plan.hi - plan.lo + 1;
 const base = () => plan.lo + state.octave * 12;
 // Turning a chord moves its lowest note to the top. Notes that leave the keyboard come back an octave lower.
-const chordKeys = (root, type, turned = state.turned) => { const n = TYPES[type][2].map(i => plan.mid + root + i); for (let i = 0; i < turned; i++) n.push(n.shift() + 12); while (n[0] > plan.lo + 11) n.forEach((_, i) => { n[i] -= 12; }); return [...new Set(n.map(m => { while (m > plan.hi) m -= 12; return m - plan.lo; }))]; };
+const chordKeys = (root, type, turned = state.turned) => { const n = TYPES[type][2].map(i => plan.mid + root + i); for (let i = 0; i < turned; i++) n.push(n.shift() + 12); while (Math.max(...n) > plan.hi && Math.min(...n) - 12 >= plan.lo) n.forEach((_, i) => { n[i] -= 12; }); return [...new Set(n.map(m => { while (m > plan.hi) m -= 12; return m - plan.lo; }))]; };
 const marked = () => state.mode === 0 ? chordKeys(state.root, state.type) : Array.from({ length: count() }, (_, i) => i).filter(i => theory.SCALES[state.scale][1].includes((plan.lo + i - state.root + 120) % 12));
 const pads = () => family(state.root, state.type);
 const inFlats = () => spell(state.root, state.type).some(n => /.b/.test(n));
@@ -28,7 +28,7 @@ function noteOn(key, force, z, own = false) { // own: a person pressed this key
   const v = { key, note: sound.play(base() + key, 0.45 + 0.55 * force), down: true };
   gear.touchKey(key, z); voices.push(v); v.on = performance.now(); nameIt(own); go(); return v;
 }
-function noteOff(v) { v.down = false; if (tape) tape.push({ at: v.on - taped, long: performance.now() - v.on, m: base() + v.key }); if (!state.hold) v.note.stop(); go(); }
+function noteOff(v) { v.down = false; if (right) check(); if (tape) tape.push({ at: v.on - taped, long: performance.now() - v.on, m: base() + v.key }); if (!state.hold) v.note.stop(); go(); }
 function chordOn(root, type) { const c = { root, type }; const list = chordKeys(root, type, root === state.root && type === state.type ? state.turned : 0).map(k => noteOn(k, 0.6)); show(c); return list; }
 
 // What the wall says: a chord if it is one, otherwise the notes being held.
@@ -36,6 +36,7 @@ function nameIt(own) {
   const held = voices.filter(v => v.down || (state.hold && !v.note.ended)).map(v => base() + v.key);
   if (!held.length) return;
   const found = detect(held); if (found && own) heard(found);
+  if (own) check(); if (right) { show({ root: state.root, type: state.type }); $('mood').textContent = `Yes, that is ${chordName(state.root, state.type, inFlats())}`; return; }
   show(found || { notes: [...new Set(held.sort((a, b) => a - b).map(noteName))] });
 }
 
@@ -91,6 +92,23 @@ function refresh() {
   set('up', { 'aria-label': 'Higher, one octave up', 'aria-disabled': state.octave >= plan.octMax });
 }
 function octave(by) { const o = state.octave + by; if (o < plan.octMin || o > plan.octMax) return; silence(); state.octave = o; refresh(); }
+// Right-hand fingers for the notes of a chord, from the thumb up. Chords wider than an octave need two hands and get none.
+export function fingersFor(list) {
+  const n = [...list].sort((a, b) => a - b), gaps = n.slice(1).map((k, i) => k - n[i]); if (n.at(-1) - n[0] > 12) return null;
+  if (n.length === 3) return [1, gaps[0] <= 2 || gaps[1] >= 5 ? 2 : gaps[1] <= 2 ? 4 : 3, 5];
+  return n.length === 4 ? [1, 2, gaps[2] <= 2 ? 4 : 3, 5] : n.length === 5 ? [1, 2, 3, 4, 5] : null;
+}
+// The name of every lit key, and for a chord the finger that plays it.
+function tagKeys() {
+  const list = marked().sort((a, b) => a - b), hand = state.mode === 0 ? fingersFor(list) : null, names = state.mode === 0 ? spell(state.root, state.type, inFlats()) : theory.names(state.root, theory.SCALES[state.scale][1]), pcs = state.mode === 0 ? TYPES[state.type][2].map(i => (state.root + i) % 12) : theory.SCALES[state.scale][1].map(i => (state.root + i) % 12);
+  $('tags').replaceChildren(...list.map((k, i) => { const [x, y, w] = gear.spot(k, W, H), e = make('b', { textContent: names[pcs.indexOf((plan.lo + k) % 12)] ?? '' }); if (hand) e.append(make('i', { textContent: hand[i] })); e.dataset.k = k; e.style.cssText = `left:${x}px;top:${y}px;font-size:${Math.min(17, w * 0.42)}px`; return e; }));
+}
+// The chord on the page, played by hand and with nothing extra: say so.
+let right = false;
+function check() {
+  const held = [...new Set(voices.filter(v => v.down).map(v => v.key % 12))].sort().join(), want = [...new Set(marked().map(k => k % 12))].sort().join(), yes = state.mode === 0 && held === want;
+  right = yes; box.classList.toggle('right-one', yes);
+}
 function silence() { for (const v of voices) { v.down = false; v.note.stop(); } }
 function toggleHold() { state.hold = !state.hold; if (!state.hold) for (const v of voices) if (!v.down) v.note.stop(); refresh(); go(); }
 
@@ -193,7 +211,7 @@ function layout() {
   plan.side = side; wallH = gear.frame(plan, W, H).top;
   for (const k of plan.controls) { const [x, y, w, h] = gear.boxOf(k, W, H); k.el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; }
   $('about').style.top = wallH - 58 + 'px';  zone.style.top = wallH + 'px';
-  if (shown) paintName(); refresh(); dirty = true; go();
+  if (shown) paintName(); refresh(); tagKeys(); dirty = true; go();
 }
 
 
@@ -204,11 +222,11 @@ const keep = () => store.set('piano', { root: state.root, type: state.type, hold
 let tape = null, taped = 0, heard = () => {}, rest = () => {}; // rest: when the last note has faded, the wall shows the chosen chord again
 export async function mount(page) {
   box = page; page.style.setProperty('--c', 'var(--green)');
-  page.innerHTML = `<section id="p-piano"><h1>Everything your piano can say.</h1>${how('Pick a note, and a chord or a scale.', 'Press the keys that light up.', 'Or just play. Every chord gets its name.')}
-      <div class="bench"><div class="left"></div><div class="stagebox"><canvas id="c" aria-hidden="true"></canvas><div id="zone" aria-label="Piano keys. Play with a mouse, by touch, or with the computer keys A to K."></div><p id="about"><b id="notes"></b><span id="mood"></span></p><div id="deck"></div></div><div class="right"></div></div>
+  page.innerHTML = `<section id="p-piano"><h1>Everything your piano can say.</h1>${how('Pick a note, and a chord or a scale.', 'Press the lit keys. Numbers are fingers.', 'Or just play. Every chord gets its name.')}
+      <div class="bench"><div class="left"></div><div class="stagebox"><canvas id="c" aria-hidden="true"></canvas><div id="zone" aria-label="Piano keys. Play with a mouse, by touch, or with the computer keys A to K."></div><p id="about"><b id="notes"></b><span id="mood"></span></p><div id="deck"></div><div id="tags" aria-hidden="true"></div></div><div class="right"></div></div>
       <div class="unit played"><div class="heard"></div></div></section>
     <section id="p-sandbox"><h2>Build a progression.</h2>${how('Choose any chord.', 'Press the plus on the board to put it there.', 'Press Play to hear them in order.')}</section>`;
-  const stage = page.querySelector('.stagebox'), left = page.querySelector('.left'), right = page.querySelector('.right'), strip = page.querySelector('.played'); canvas = $('c'); deck = $('deck'); zone = $('zone');
+  const stage = page.querySelector('.stagebox'), left = page.querySelector('.left'), side = page.querySelector('.right'), strip = page.querySelector('.played'); canvas = $('c'); deck = $('deck'); zone = $('zone');
   const { sandbox } = await import('./sandbox.js'), box2 = sandbox($('p-sandbox'));
   const flats = () => theory.names(state.root, theory.SCALES[state.scale][1]), roots = notes(() => state.root, i => { state.root = i; update(); }), mode = choice('What to look up', ['Chords', 'Scales'], () => state.mode, i => { state.mode = i; update(); });
   const types = list('Type of chord', ORDER.map(i => { const b = theory.BOOK.find(x => x[1] === TYPES[i][1]); return [b[0], b[2]]; }), () => ORDER.indexOf(state.type), i => { state.type = ORDER[i]; state.turned = Math.min(state.turned, TYPES[state.type][2].length - 1); update(); });
@@ -235,14 +253,14 @@ export async function mount(page) {
 
   function facts() {
     types.hidden = state.mode !== 0; scales.hidden = state.mode !== 1; if (state.mode === 0) return aboutChord(); const [n, st] = theory.SCALES[state.scale], c = st.length === 7 ? st.map((s, i) => { const t = [0, 2, 4].map(k => (st[(i + k) % 7] - s + 12) % 12).join(); return { root: (state.root + s) % 12, kind: { '0,4,7': '', '0,3,7': 'm', '0,3,6': 'dim', '0,4,8': 'aug' }[t] ?? '' }; }) : [];
-    right.replaceChildren(make('h3', { textContent: `${theory.ROOTS[state.root]} ${n.toLowerCase()}` }), pad('Play the scale', hearScale, 'go'), make('dl', {}, item('Notes', flats().join('  ')), item('Steps from the root', st.join('  ')), ...(c.length ? [item('Chords inside it', c.map(theory.label).join('  '))] : [])), ...(c.length ? [make('div', { className: 'side' }, pad('Send these chords to the sandbox', () => send(c)))] : []));
+    side.replaceChildren(make('h3', { textContent: `${theory.ROOTS[state.root]} ${n.toLowerCase()}` }), pad('Play the scale', hearScale, 'go'), make('dl', {}, item('Notes', flats().join('  ')), item('Steps from the root', st.join('  ')), ...(c.length ? [item('Chords inside it', c.map(theory.label).join('  '))] : [])), ...(c.length ? [make('div', { className: 'side' }, pad('Send these chords to the sandbox', () => send(c)))] : []));
   }
   function aboutChord() {
     const f = INSIGHT[TYPES[state.type][1]], own = spell(state.root, state.type, inFlats());
-    right.replaceChildren(make('h3', { textContent: chordName(state.root, state.type, inFlats()) }), pad('Hear it', hearChord, 'go'), make('dl', {}, item('Feels', f.mood), item('Notes', own.join('  ')), item('You hear it in', f.genres), item('Scales that fit', f.scales)),
-      make('p', { className: 'soft-text', textContent: 'Lowest note' }), choice('Lowest note', own.slice(0, 4), () => state.turned, i => { state.turned = i; keep(); go(); }), make('p', { className: 'soft-text', textContent: 'Goes well with' }), make('div', { className: 'chips' }, ...theory.after({ root: state.root, kind: TYPES[state.type][1] }).near.map(x => make('button', { type: 'button', className: 'soft', textContent: theory.label(x), onclick: () => { state.root = x.root; state.type = TYPES.findIndex(t => t[1] === x.kind); state.turned = 0; update(); } }))), make('div', { className: 'side' }, pad('Add to the sandbox', () => send([{ root: state.root, kind: TYPES[state.type][1] }]))));
+    side.replaceChildren(make('h3', { textContent: chordName(state.root, state.type, inFlats()) }), pad('Hear it', hearChord, 'go'), make('dl', {}, item('Feels', f.mood), item('Notes', own.join('  ')), item('You hear it in', f.genres), item('Scales that fit', f.scales)),
+      make('p', { className: 'soft-text', textContent: 'Lowest note' }), choice('Lowest note', own.slice(0, 4), () => state.turned, i => { state.turned = i; keep(); tagKeys(); go(); }), make('p', { className: 'soft-text', textContent: 'Goes well with' }), make('div', { className: 'chips' }, ...theory.after({ root: state.root, kind: TYPES[state.type][1] }).near.map(x => make('button', { type: 'button', className: 'soft', textContent: theory.label(x), onclick: () => { state.root = x.root; state.type = TYPES.findIndex(t => t[1] === x.kind); state.turned = 0; update(); } }))), make('div', { className: 'side' }, pad('Add to the sandbox', () => send([{ root: state.root, kind: TYPES[state.type][1] }]))));
   }
-  function update() { quiet(); [mode, roots, types, scales].forEach(e => e.show()); facts(); keep(); if (plan) { wallText(); refresh(); go(); } }
+  function update() { quiet(); [mode, roots, types, scales].forEach(e => e.show()); facts(); keep(); right = false; page.classList.remove('right-one'); if (plan) { wallText(); refresh(); tagKeys(); go(); } }
   update();
 
   sound.load(); const back2 = { enter(what) { const m = { chords: 0, scales: 1 }[what]; if (m !== undefined && m !== state.mode) { state.mode = m; update(); } if (plan) { layout(); wallText(); } box2.enter(); }, leave() { quiet(); if (tape) rec.click(); if (plan) silence(); box2.leave(); }, at: { sandbox: 'p-sandbox' } };

@@ -262,6 +262,9 @@ export function boxOf(k, w, h) {
   return [a, b, c - a, d - b];
 }
 
+// Where the name of a key goes: near its front edge, where a finger lands.
+export function spot(i, w, h) { const k = keys[i], v = new T.Vector3(k.x, k.sharp ? 0.45 : 0.02, k.sharp ? 2.3 : KEY_LEN - 1.45).project(camera), u = new T.Vector3(k.x + 1, k.sharp ? 0.45 : 0.02, k.sharp ? 2.3 : KEY_LEN - 1.45).project(camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h, (u.x - v.x) / 2 * w]; }
+
 const ray = new T.Raycaster(), hit = new T.Vector3(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
 // Which key is under this point, and how far along it.
 export function keyAt(px, py, w, h) {

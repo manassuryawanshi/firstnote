@@ -515,3 +515,7 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
 @media(min-width:1100px){.stagebox::after{height:130px}}
 #g-open+section{margin-top:0}
 @media(max-width:380px){#seek2{font-size:0;gap:0;padding:0 13px}}
+/* names on the lit keys, and the finger for each */
+#tags b{position:absolute;z-index:2;translate:-50% -50%;color:#eafff0;font-weight:700;line-height:1;pointer-events:none;text-shadow:0 1px 5px #000c}#tags i{display:grid;place-items:center;width:1.5em;height:1.5em;margin:.45em auto 0;border-radius:50%;background:#04140ad9;color:#8dffb0;font:650 .82em/1 var(--show),sans-serif;text-shadow:none}#mood{transition:color .2s}.right-one #mood{color:#7dffa6;font-weight:650}.right-one #tags i{background:#dfffe8;color:#04140a}
+@media(min-width:1100px){.bench .list{grid-template-columns:minmax(0,2fr) minmax(0,2fr);align-content:start}.bench .list p{grid-column:1/-1;margin:10px 0 2px}.bench .list button{padding:0 2px 0 24px;min-height:36px;font-size:15px;letter-spacing:-.015em;white-space:nowrap}.bench .list button::before{left:9px}.bench .list p{padding-left:9px}}
+@media(max-width:640px){#p-piano .how{gap:8px;font-size:15px;margin-top:14px}#p-piano .how li::before{width:24px;height:24px;font-size:13px}#p-piano h1{font-size:34px}#page-piano{padding-top:calc(78px + var(--t))}#p-piano .bench{margin-top:18px;gap:12px}}
