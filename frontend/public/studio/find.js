@@ -2,10 +2,8 @@
 import { store } from './kit.js';
 import { SONGS, KINDS, shift, keyAfter, parse, chordsIn } from './songs.js';
 
-export const ONE_TAP = true; // false: search only free and saved songs, and offer the paste page for the rest
 export const mine = () => store.get('mine') ?? [];
 export const local = id => [...SONGS, ...mine()].find(s => s.id === id);
-export const elsewhere = words => 'https://www.ultimate-guitar.com/search.php?search_type=title&value=' + encodeURIComponent(words);
 
 const SITE = 'https://tabs.ultimate-guitar.com/tab/';
 export async function search(words, signal) {

@@ -1,12 +1,11 @@
 import * as strings from './strings.js';
 import { wake, pluck, strum } from './pluck.js';
-import { piano as clavier, guitar as neck, circle } from './rooms.js';
 import { knob } from './gear.js';
 import { home as build } from './home.js';
 import { clicks, tick as click } from './click.js';
 import { $, make, store, calm, again, fretboard, flip, tempo } from './kit.js';
 import { SONGS, parse, shift, keyAfter, chordsIn, describe, TUNING } from './songs.js';
-import { ONE_TAP, mine, local, search, load, elsewhere } from './find.js';
+import { mine, local, search, load } from './find.js';
 
 // Apple's own typeface where the device has it. Other systems map the name to something else, so ask first.
 if (/Mac|iPhone|iPad/.test(navigator.platform)) document.documentElement.style.setProperty('--show', '-apple-system, Instrument');
@@ -22,13 +21,13 @@ function fit() {
   if (!works || home.hidden) return;
   const w = innerWidth, h = canvas.clientHeight, safe = document.querySelector('.first').clientHeight, bar = $('find').getBoundingClientRect(), tall = w <= 640;
   const under = $('quick').getBoundingClientRect().bottom + scrollY;
-  strings.resize(w, h, Math.min(safe * 0.86, under + (tall ? 14 : safe * 0.03)), [bar.left + bar.width / 2, bar.top + scrollY + bar.height / 2, bar.width / 2, bar.height / 2], [clavier, neck, circle].map(f => f(w, safe, tall))); // the shapes the net takes when a page opens
+  strings.resize(w, h, Math.min(safe * 0.86, under + (tall ? 14 : safe * 0.03)), [bar.left + bar.width / 2, bar.top + scrollY + bar.height / 2, bar.width / 2, bar.height / 2]);
   move(); strings.draw(0, true); run();
 }
 /* the net belongs to the search bar: scrolling on hands over to the string */
 const tabs = [...document.querySelectorAll('nav a')], thumb = $('thumb');
 function move() {
-  if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(0, y); hidden = y > h; canvas.style.opacity = Math.min(1, Math.max(0, 1.9 - y / h * 2.2)); document.body.classList.toggle('past', y > h * 0.36);
+  if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(y); hidden = y > h; canvas.style.opacity = Math.min(1, Math.max(0, 1.9 - y / h * 2.2)); document.body.classList.toggle('past', y > h * 0.36);
   $('hero').style.setProperty('--h', Math.max(0, 1 - y / h * 2.7)); seen = 1; run();
 }
 addEventListener('scroll', move, { passive: true });
@@ -57,11 +56,11 @@ $('ends').append(...tabs.map(t => make('a', { href: t.getAttribute('href'), text
 function run() { if (!frame && works && !home.hidden && !hidden && !document.hidden) { last = performance.now(); frame = requestAnimationFrame(tick); } }
 function tick(now) {
   frame = 0; if (home.hidden || hidden || document.hidden) return;
-  const real = Math.min(0.25, (now - last) / 1000), dt = Math.min(0.05, real); // a slow device skips frames of a page change, it does not wait longer
+  const dt = Math.min(0.05, (now - last) / 1000);
   // At rest the strings only drift, so half the frames are enough and the battery lasts longer.
   if (seen > 0 || leave || dt > 0.028) {
     last = now;
-    if (leave) { leave.t += leave.to === undefined ? dt : real; const p = Math.min(1, leave.t / (leave.to === undefined ? 1.2 : 0.55 + Math.abs(leave.to - leave.from) * 0.18)); if (leave.to === undefined) strings.open(Math.max(0, p - 0.52) ** 2 * 5, p); else strings.show(leave.from + (leave.to - leave.from) * p * p * (3 - 2 * p), scrollY); if (p >= 1) { const then = leave.then; leave = null; then(); return; } }
+    if (leave) { leave.t += dt; const p = Math.min(1, leave.t / 1.2); strings.open(Math.max(0, p - 0.52) ** 2 * 5, p); if (p >= 1) { const then = leave.then; leave = null; then(); return; } }
     seen = strings.draw(dt, calm, document.activeElement === q) ? 1 : 0;
   }
   if (!calm || seen || leave) frame = requestAnimationFrame(tick);
@@ -80,12 +79,12 @@ const points = new Map();
 home.addEventListener('pointerdown', e => { if (e.target !== canvas) return; $('q').blur(); wake(); points.set(e.pointerId, [e.clientX, e.clientY, true]); strings.reach(e.clientX, e.clientY, true); touch(e.clientX - 14, e.clientY, e.clientX + 14, e.clientY, true); });
 addEventListener('pointermove', e => {
   if (home.hidden || leave) return; const p = points.get(e.pointerId), y = e.clientY;
-  if (e.pointerType === 'mouse' || p) { strings.reach(e.clientX, y, e.target === canvas); seen = 1; run(); }
+  if (e.pointerType === 'mouse' || p) { strings.reach(e.clientX, y, e.target === canvas); if (e.pointerType === 'mouse') { strings.light(e.clientX, y); const b = $('find').getBoundingClientRect(); $('find').style.setProperty('--mx', e.clientX - b.left + 'px'); $('find').style.setProperty('--my', y - b.top + 'px'); } seen = 1; run(); }
   if (p) touch(p[0], p[1], e.clientX, y, p[2]);
   if (p || e.pointerType === 'mouse') points.set(e.pointerId, [e.clientX, y, p?.[2] ?? false]);
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType === 'mouse') { const p = points.get(e.pointerId); if (p) p[2] = false; } else { points.delete(e.pointerId); strings.reach(e.clientX, e.clientY, false); } });
-document.documentElement.addEventListener('pointerleave', () => strings.reach(0, 0, false));
+document.documentElement.addEventListener('pointerleave', () => { strings.reach(0, 0, false); strings.light(-999, -999); });
 document.addEventListener('visibilitychange', run);
 addEventListener('resize', fit);
 
@@ -94,7 +93,7 @@ const q = $('q'), results = $('results'); let picked = -1, far = { words: '', so
 // Asks the real search once typing pauses. An older answer never replaces a newer one.
 function ask(ms) {
   const words = q.value.trim(); if (words === far.words && far.state !== 'failed') return; clearTimeout(asking?.t); asking?.stop.abort(); asking = null; far = { words, songs: [], state: '' };
-  if (!ONE_TAP || words.length < 2) return; far.state = 'wait'; const mineNow = asking = { stop: new AbortController() };
+  if (words.length < 2) return; far.state = 'wait'; const mineNow = asking = { stop: new AbortController() };
   asking.t = setTimeout(async () => {
     try { const songs = await search(words, mineNow.stop.signal); if (asking === mineNow) far = { words, songs, state: '' }; } catch (e) { if (asking !== mineNow) return; console.warn('Search failed:', e); far = { words, songs: [], state: 'failed' }; }
     if (asking === mineNow && !results.hidden) list();
@@ -105,7 +104,7 @@ function list() {
   const said = far.state === 'wait' ? 'Searching…' : far.state === 'failed' ? 'The search did not answer.' : typed.length > 1 && !found.length ? `Nothing here for “${typed}”.` : '';
   results.replaceChildren(...found.map((s, i) => make('a', { href: '#' + s.id, className: 'hit' + (i === picked ? ' on' : '') }, make('b', { textContent: s.title }), make('span', { textContent: s.by + (s.votes ? `, ${s.rating} ★` : '') }))),
     ...(said ? [make('p', { textContent: said, role: 'status' })] : []),
-    make('p', { className: 'more' }, ...(typed && far.state !== 'wait' && (!ONE_TAP || !far.songs.length) ? [make('a', { href: elsewhere(typed), target: '_blank', rel: 'noopener', textContent: 'Find it on Ultimate Guitar' })] : []), make('a', { href: '#write' + (typed ? '/' + encodeURIComponent(typed) : ''), textContent: 'Paste or write a song' })));
+    make('p', { className: 'more' }, make('a', { href: '#write' + (typed ? '/' + encodeURIComponent(typed) : ''), textContent: 'Paste or write a song' })));
   results.hidden = false;
 }
 q.addEventListener('focus', list);
@@ -125,9 +124,15 @@ const playing = () => !home.hidden && scrollY < innerHeight / 2 && !document.hid
 // Counts only time in which nobody is using the page.
 async function wait(ms) { while (ms > 0 || !playing()) { const on = playing(); await nap(on ? Math.min(ms, 80) : 250); if (on) ms -= 80; } }
 async function type(put, from, to, ms) { let i = from.length; while (!to.startsWith(from.slice(0, i))) { put(from.slice(0, --i)); await wait(ms / 2); } while (i < to.length) { put(to.slice(0, ++i)); await wait(ms); } }
+// The end of the title is typed again and again: there is more than one way to play a song.
+const ENDS = ['Under your fingers.', 'In your key.', 'On your guitar.', 'On your piano.'], [end1, end2] = document.querySelectorAll('h1 .end'), caret = make('i', { className: 'caret' });
+function ending(t) { const n = t.indexOf('your ') < 0 ? t.length : t.indexOf('your ') + 5; end1.textContent = t.slice(0, n); end2.textContent = t.slice(n); (end2.textContent ? end2 : end1).append(caret); }
 async function perform() {
-  const put = t => { if (document.activeElement !== q) q.placeholder = t; };
-  for (let i = 0; ; i++) { const s = SONGS[i % SONGS.length]; await type(put, q.placeholder, s.title, 60); now = s; $('openit').ariaLabel = `Open ${s.title}`; await wait(4200); }
+  const put = t => { if (document.activeElement !== q) q.placeholder = t; }; ending(ENDS[0]);
+  for (let i = 0; ; i++) {
+    const s = SONGS[i % SONGS.length]; await type(put, q.placeholder, s.title, 60); now = s; $('openit').ariaLabel = `Open ${s.title}`; await wait(3200);
+    caret.classList.add('busy'); await type(ending, ENDS[i % ENDS.length], ENDS[(i + 1) % ENDS.length], 75); caret.classList.remove('busy'); await wait(3200);
+  }
 }
 q.addEventListener('focus', () => { q.placeholder = 'Song or artist'; });
 q.addEventListener('blur', () => { q.placeholder = now.title; });
@@ -269,9 +274,8 @@ function route(first) {
   if (page === 'write') return openPage('write', { words: read(what) }); if (page === 'edit') return openPage('write', { edit: 'mine/' + what });
   const still = first || home.hidden || !works || calm;
   if (s || away) { const go = () => s ? openSong(s) : fetchSong(id); if (still || scrollY > innerHeight * 0.4) return go(); if (away) load(id).catch(() => {}); q.blur(); results.hidden = true; home.classList.add('leaving'); leave = { t: 0, then: go }; return run(); }
-  if (n > 0) { if (open === page && pages[page]?.box) { results.hidden = true; return pages[page].ready.then(() => { if (open === page) place(pages[page], what); }); } if (still || hidden) return openPage(page, what); home.classList.add('leaving'); mark(n); FILES[page](); leave = { t: 0, from: 0, to: n, then: () => openPage(page, what) }; return run(); } // the net becomes the instrument, then the page opens
-  const from = NAMES.indexOf(open); close(); document.body.classList.add('home'); $('head').hidden = false; home.hidden = false; home.classList.remove('leaving'); q.value = ''; strings.open(0, -1); scrollTo(0, 0); mark(0); fit(); recall(); front.enter();
-  if (from > 0 && works && !calm) { leave = { t: 0, from, to: 0, then: () => move() }; run(); }
+  if (n > 0) { if (open === page && pages[page]?.box) { results.hidden = true; return pages[page].ready.then(() => { if (open === page) place(pages[page], what); }); } return openPage(page, what); }
+  close(); document.body.classList.add('home'); $('head').hidden = false; home.hidden = false; home.classList.remove('leaving'); q.value = ''; strings.open(0, -1); scrollTo(0, 0); mark(0); fit(); recall(); front.enter();
 }
 $('back').onclick = e => { e.preventDefault(); location.hash = ''; };
 addEventListener('hashchange', () => route(false));

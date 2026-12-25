@@ -18,21 +18,6 @@ for (const r of ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'
 assert(describe('Cmaj13').plain);
 // Nothing is lost when a sheet is read.
 for (const s of SONGS) { const tags = s.text.match(/\[ch\]/g).length, got = parse(s.text).flatMap(p => p.type === 'line' ? p.words.flat().filter(w => w.chord) : p.chords ?? []).length; assert.equal(got, tags, s.id); assert(chordsIn(parse(s.text)).length); }
-// The rooms: a finger on the middle of a shape must find that shape, and every line must be whole.
-import { piano, guitar, circle, family, KEYS, MINORS, POINTS } from './rooms.js';
-for (const [W, H, tall] of [[1440, 860, false], [1024, 600, false], [390, 760, true], [320, 568, true]]) {
-  const p = piano(W, H, tall), g = guitar(W, H, tall), c = circle(W, H, tall);
-  for (const r of [p, g, c]) for (const l of [...r.lines, ...r.frets]) { assert.equal(l.length, POINTS); assert(l.flat().every(Number.isFinite)); }
-  p.lines.forEach((l, i) => { const x = (Math.min(...l.map(q => q[0])) + Math.max(...l.map(q => q[0]))) / 2, y = Math.max(...l.map(q => q[1])) - 6; assert.equal(p.hit(x, y), i, `key ${i} at ${W}`); });
-  c.labels.forEach((l, i) => assert.equal(c.hit(l.x, l.y), i, `wedge ${i} at ${W}`));
-  for (const q of c.lines.flat()) assert(q[0] >= 0 && q[0] <= W && q[1] >= 0 && q[1] <= H, 'the circle fits');
-  const [a, b] = [g.lines[0][5], g.lines[5][5]], pad = tall ? [8, 0] : [0, 8];
-  assert.deepEqual(tall ? g.crossed(a[0] - 8, a[1] + 60, b[0] + 8, a[1] + 60) : g.crossed(a[0] + 60, a[1] + 8, a[0] + 60, b[1] - 8), [0, 1, 2, 3, 4, 5], 'a strum starts on the low string');
-  assert.equal(g.fret(...(tall ? [0, g.frets[3][0][1] - 2] : [g.frets[3][0][0] - 2, 0])), 3);
-}
-// The six chords that light up are exactly the everyday chords of that key.
-const names = [...KEYS, ...MINORS], pc = n => describe(n).root % 12;
-for (let i = 0; i < 12; i++) { const scale = [0, 2, 4, 5, 7, 9, 11].map(d => (pc(KEYS[i]) + d) % 12); for (const f of family(i)) assert(describe(names[f]).notes.every(n => scale.includes(n % 12)), `${names[f]} in ${KEYS[i]}`); assert.equal(new Set(family(i)).size, 6); }
 // The tuner: plucked strings with strong overtones, a weak first tone and noise, in every tuning.
 import { pitch, cents, nearest } from './tuner.js';
 import { TYPES, SCALES, names as spell, voice, after, idea, MOODS, midi, label } from './theory.js';
