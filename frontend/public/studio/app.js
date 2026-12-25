@@ -50,7 +50,7 @@ function spread(box) {
 }
 addEventListener('resize', () => { if (song) { spread($('sheet')); measure(); } });
 const strumChord = (c, up = 0) => { const d = describe(c); if (d) { wake(); strum(d.frets.flatMap((f, i) => f < 0 ? [] : [TUNING[i] + f + up])); } return d; };
-const front = build({ piece, spread });
+const front = build();
 $('ends').append(...tabs.map(t => make('a', { href: t.getAttribute('href'), textContent: t.textContent, onclick: t.onclick })));
 { const b = $('clicks'), show = () => b.setAttribute('aria-checked', clicks()); show(); b.onclick = () => { clicks(!clicks()); show(); click(); }; }
 

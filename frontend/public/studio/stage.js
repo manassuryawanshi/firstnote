@@ -11,7 +11,7 @@ let keys = [], half = 1, shift = 0;
 const uniforms = { uField: { value: null }, uReach: { value: 1 }, uLight: { value: LIGHT } };
 
 // Rounded box: a unit cube whose corners are pushed onto small spheres.
-function block(w, h, d, r, seg = 3) {
+export function block(w, h, d, r, seg = 3) {
   const n = seg * 2 + 1, g = new T.BoxGeometry(1, 1, 1, n, n, n).toNonIndexed();
   const p = g.attributes.position, nm = g.attributes.normal, v = new T.Vector3(), c = new T.Vector3();
   const inner = new T.Vector3(w / 2 - r, h / 2 - r, d / 2 - r);

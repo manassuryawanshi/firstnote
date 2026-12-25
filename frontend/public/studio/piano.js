@@ -1,5 +1,5 @@
 // The Piano page: the instrument in 3D, facts about the chosen chord, and a sandbox for progressions.
-import { $, make, pad, store, notes, list, choice, again, how } from './kit.js';
+import { $, make, pad, store, notes, list, choice, how } from './kit.js';
 import * as gear from './stage.js';
 import * as sound from './sound.js';
 import { TYPES, noteName, chordName, spell, family, voice, detect } from './chordbook.js';
@@ -7,7 +7,7 @@ import * as theory from './theory.js';
 import { INSIGHT } from './facts.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { root: 0, type: 0, octave: 0, hold: false, mode: 0, turned: 0, scale: 0, ...store.get('piano') };
+const state = { root: 0, type: 0, octave: 0, hold: false, turned: 0, scale: 0, ...store.get('piano'), mode: 0 }; // mode: 0 chords, 1 scales, 2 free play, set by where the piano stands
 let box, canvas, deck, zone;
 let plan, W = 0, H = 0, wallH = 200, control = {}, shown = null;
 let voices = []; // { key, note, down }
@@ -50,7 +50,7 @@ function show(what) {
   shown = name; if (!plan) return; paintName(); dirty = true; go();
 }
 function paintName() {
-  const dpr = Math.min(devicePixelRatio, 2), roof = plan.side > 12 ? 92 : 10, room = wallH - 86 - roof, cv = document.createElement('canvas'), g = cv.getContext('2d');
+  const dpr = Math.min(devicePixelRatio, 2), roof = 10, room = wallH - 86 - roof, cv = document.createElement('canvas'), g = cv.getContext('2d');
   const face = s => `700 ${s}px Instrument`;
   g.font = face(100); const m = g.measureText(shown), cap = 72;
   const size = Math.min(room * 0.86 / cap * 100, Math.min((W - plan.side * 2) * 0.86, 1500) / m.width * 100, 400);
@@ -160,8 +160,9 @@ addEventListener('blur', () => { [...typed.keys()].forEach(lift); });
 
 /* ---------- drawing ---------- */
 function go() { if (!running && plan && !box.hidden) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
-function tick(ms) {
-  const now = performance.now() / 1000, dt = Math.min(0.05, Math.max(0.001, (ms - last) / 1000)); last = ms;
+function tick(ms) { const dt = Math.min(0.05, Math.max(0.001, (ms - last) / 1000)); last = ms; const busy = picture(dt); if (busy || dirty) requestAnimationFrame(tick); else running = false; }
+function picture(dt) {
+  const now = performance.now() / 1000;
   const n = count(), levels = new Array(n).fill(0), down = new Array(n).fill(false), guides = new Array(n).fill(0);
   voices = voices.filter(v => { const l = v.note.level(now); levels[v.key] = Math.max(levels[v.key], l); if (v.down) down[v.key] = true; return v.down || l > 0.004; });
   const sounding = voices.length > 0;
@@ -177,14 +178,13 @@ function tick(ms) {
     }
   }
   dirty = false;
-  busy = gear.draw(levels, down, guides, dt) || busy || sounding;
-  if (busy || dirty) requestAnimationFrame(tick); else running = false;
+  return gear.draw(levels, down, guides, dt) || busy || sounding;
 }
 
 /* ---------- fit to the window ---------- */
 function layout() {
   if (!box || box.hidden) return; W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
-  const side = innerWidth >= 1100 ? 326 : 12, wide = W - side * 2 >= 620, size = wide ? 3 : W >= 560 ? 2 : 1;
+  const side = innerWidth >= 1100 && intro < 0 ? 362 : 12, wide = W - side * 2 >= 620, size = wide ? 3 : W >= 560 ? 2 : 1;
   if (plan?.size !== size) {
     if (playing) togglePlay(); silence(); voices = []; fingers.clear(); typed.clear(); state.octave = 0;
     // Three octaves on a computer, two on a tablet, one on a phone.
@@ -193,61 +193,73 @@ function layout() {
   }
   plan.side = side; wallH = gear.frame(plan, W, H).top;
   for (const k of plan.controls) { const [x, y, w, h] = gear.boxOf(k, W, H); k.el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; }
-  $('about').style.top = wallH - 58 + 'px'; zone.style.top = wallH + 'px';
-  if (!shown) shown = null; else paintName(); refresh(); dirty = true; go();
+  $('about').style.top = wallH - 58 + 'px';  zone.style.top = wallH + 'px';
+  if (shown) paintName(); refresh(); dirty = true; go();
 }
 
 
 addEventListener('resize', layout);
 
 /* ---------- the page around it ---------- */
-const keep = () => store.set('piano', { root: state.root, type: state.type, hold: state.hold, mode: state.mode, scale: state.scale, turned: state.turned }), ORDER = theory.BOOK.map(b => TYPES.findIndex(t => t[1] === b[1])).filter(i => i >= 0);
+const keep = () => store.set('piano', { root: state.root, type: state.type, hold: state.hold, scale: state.scale, turned: state.turned }), ORDER = theory.BOOK.map(b => TYPES.findIndex(t => t[1] === b[1])).filter(i => i >= 0);
 let tape = null, taped = 0, heard = () => {};
 export async function mount(page) {
   box = page; page.style.setProperty('--c', 'var(--green)');
-  page.innerHTML = `<section id="p-piano"><div class="stagebox"><canvas id="c" aria-hidden="true"></canvas><div id="zone" aria-label="Piano keys. Play with a mouse, by touch, or with the computer keys A to K."></div>
-      <p id="about"><b id="notes"></b><span id="mood"></span></p><div id="deck"></div><p id="fail" hidden>This piano needs WebGL, and this browser has it turned off. The sandbox below still works.</p></div>
-      <div class="opening"><h1>What do you want to play?</h1><p class="lead">Press any key to hear it, or pick a place to start.</p><div class="doors3"></div></div><div class="left"><h2 id="ask"></h2><div id="how"></div></div><div class="right" id="facts"></div></section>
-    <section id="p-sandbox"><h2>Build a progression.</h2>${how('Tap a chord to add it to the board.', 'Tap a chord on the board to see what can follow it.', 'Press Play.')}</section>`;
-  canvas = $('c'); deck = $('deck'); zone = $('zone'); const left = page.querySelector('.left'), right = $('facts');
-  const HOW = [['Find any chord.', 'Pick a note.', 'Pick a type of chord.', 'Press the keys that light up.'], ['Learn any scale.', 'Pick a note.', 'Pick a scale.', 'Play only the lit keys. They all fit.'], ['Just play.', 'Press Record.', 'Play. Every chord gets its name.', 'Send the chords to the sandbox.']];
+  const desk = (id, title, ...steps) => `<section id="${id}"><h2>${title}</h2>${how(...steps)}<div class="bench"><div class="left"></div><div class="seat"><canvas></canvas></div><div class="right"></div></div></section>`;
+  page.innerHTML = `<section class="opening" id="p-open"><h1>Everything your piano can say.</h1><p class="lead">Find a chord, learn a scale, play freely, and build a song from it.</p>
+      <div class="doors3"><a href="#piano/chords"><b>Find a chord</b><span>Any chord, and the keys to press</span></a><a href="#piano/scales"><b>Learn a scale</b><span>The notes that belong together</span></a><a href="#piano/play"><b>Just play</b><span>Record it and see your chords named</span></a><a href="#piano/sandbox"><b>Build a progression</b><span>Connect chords into a song</span></a></div><div class="seat"><canvas></canvas></div></section>`
+    + desk('p-chords', 'Find any chord.', 'Pick a note.', 'Pick a type of chord.', 'Press the keys that light up.') + desk('p-scales', 'Learn any scale.', 'Pick a note.', 'Pick a scale.', 'Play only the lit keys. They all fit.') + desk('p-play', 'Just play.', 'Press Record.', 'Play. Every chord gets its name.', 'Send the chords to the sandbox.')
+    + `<section id="p-sandbox"><h2>Build a progression.</h2>${how('Choose any chord.', 'Press the plus on the board to put it there.', 'Press Play to hear them in order.')}</section>`;
+  const stage = make('div', { className: 'stagebox' }); stage.innerHTML = `<canvas id="c" aria-hidden="true"></canvas><div id="zone" aria-label="Piano keys. Play with a mouse, by touch, or with the computer keys A to K."></div><p id="about"><b id="notes"></b><span id="mood"></span></p><div id="deck"></div>`;
+  const seats = [...page.querySelectorAll('.seat')], [L0, L1, L2] = page.querySelectorAll('.left'), [R0, R1, R2] = page.querySelectorAll('.right'); seats[0].append(stage); canvas = $('c'); deck = $('deck'); zone = $('zone');
   const { sandbox } = await import('./sandbox.js'), box2 = sandbox($('p-sandbox'));
-  const flats = () => theory.names(state.root, theory.SCALES[state.scale][1]), roots = notes(() => state.root, i => { state.root = i; update(); });
+  const flats = () => theory.names(state.root, theory.SCALES[state.scale][1]), key = () => notes(() => state.root, i => { state.root = i; update(); }), roots = [key(), key()];
   const types = list('Type of chord', ORDER.map(i => { const b = theory.BOOK.find(x => x[1] === TYPES[i][1]); return [b[0], b[2]]; }), () => ORDER.indexOf(state.type), i => { state.type = ORDER[i]; state.turned = Math.min(state.turned, TYPES[state.type][2].length - 1); update(); });
-  const scales = list('Scale', theory.SCALES.map(([n]) => [n]), () => state.scale, i => { state.scale = i; update(); });
-  const modes = choice('What to do', ['Chords', 'Scales', 'Free play'], () => state.mode, i => { state.mode = i; update(); }); left.append(modes, roots, types, scales);
+  const scales = list('Scale', theory.SCALES.map(([n]) => [n]), () => state.scale, i => { state.scale = i; update(); }); L0.append(roots[0], types); L1.append(roots[1], scales);
   const item = (t, d) => make('div', {}, make('dt', { textContent: t }), make('dd', { textContent: d }));
 
-  let ringing = []; const lift = () => { ringing.forEach(v => { v.down = false; v.note.stop(); }); ringing = []; }, timers = []; const quiet = () => { timers.splice(0).forEach(clearTimeout); lift(); };
-  const hear = () => { quiet(); if (playing) togglePlay(); if (state.mode === 0) { ringing = chordOn(state.root, state.type); timers.push(setTimeout(lift, 1500)); return; }
-    const from = chordKeys(state.root, 0, 0)[0], run = theory.SCALES[state.scale][1].concat(12).map(s => from + s).filter(k => k < count()); [...run, ...run.slice(0, -1).reverse()].forEach((k, i) => timers.push(setTimeout(() => { lift(); ringing = [noteOn(k, 0.6)]; naming(); }, i * 260))); timers.push(setTimeout(lift, run.length * 520)); };
-  const naming = () => show(state.mode === 1 ? { text: `${theory.ROOTS[state.root]} ${theory.SCALES[state.scale][0].toLowerCase()}` } : { root: state.root, type: state.type });
+  let ringing = []; const lift = () => { ringing.forEach(v => { v.down = false; v.note.stop(); }); ringing = []; }, timers = []; const quiet = () => { timers.splice(0).forEach(clearTimeout); lift(); if (plan && playing) togglePlay(); };
+  const hearChord = () => { quiet(); ringing = chordOn(state.root, state.type); timers.push(setTimeout(lift, 1500)); };
+  const hearScale = () => { quiet(); const from = chordKeys(state.root, 0, 0)[0], run = theory.SCALES[state.scale][1].concat(12).map(s => from + s).filter(k => k < count()); [...run, ...run.slice(0, -1).reverse()].forEach((k, i) => timers.push(setTimeout(() => { lift(); ringing = [noteOn(k, 0.6)]; wallText(); }, i * 260))); timers.push(setTimeout(lift, run.length * 520)); };
+  // What stands on the wall when nothing is played.
+  function wallText() {
+    if (intro >= 0) return show({ text: ' ' });
+    if (state.mode === 0) return show({ root: state.root, type: state.type });
+    if (state.mode === 1) { show({ text: `${theory.ROOTS[state.root]} ${theory.SCALES[state.scale][0].toLowerCase()}` }); $('notes').textContent = flats().join(' '); return; }
+    show({ text: ' ' }); $('mood').textContent = matchMedia('(pointer: coarse)').matches ? 'Press the keys, or slide across them' : 'Click the keys, or type A to K';
+  }
 
   /* free play: chords you play are written down, and a take can be recorded */
-  let found = []; const chips = make('div', { className: 'chips' }), draw = () => { chips.replaceChildren(...found.map(c => make('span', { textContent: theory.label(c) }))); toBox.disabled = !found.length; };
+  let found = [], take = []; const chips = make('div', { className: 'chips' }), hint = make('p', { className: 'soft-text' }), draw = () => { chips.replaceChildren(...found.map(c => make('span', { textContent: theory.label(c) }))); toBox.disabled = !found.length; hint.textContent = found.length ? '' : 'Hold three or more keys and the chord appears here.'; };
   heard = c => { const x = { root: c.root, kind: TYPES[c.type][1] }, l = found.at(-1); clearTimeout(heard.id); heard.id = setTimeout(() => { if (l && theory.label(l) === theory.label(x)) return; found.push(x); found = found.slice(-16); draw(); }, 90); }; // wait until all the fingers are down
-  const toBox = pad('Send to the sandbox', () => send(found)); let take = [];
+  const send = list => { box2.add(list.map(c => ({ ...c }))); $('p-sandbox').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); }, toBox = pad('Send to the sandbox', () => send(found));
   const rec = pad('Record', () => { if (tape) { take = tape.sort((a, b) => a.at - b.at); tape = null; } else { quiet(); tape = []; taped = performance.now(); } rec.textContent = tape ? 'Stop' : 'Record'; rec.setAttribute('aria-pressed', !!tape); back.disabled = !take.length || !!tape; }, 'rec'), back = pad('Play it back', () => { quiet(); const first = take[0].at; for (const n of take) timers.push(setTimeout(() => { const k = n.m - base(); if (k < 0 || k >= count()) { sound.wake(); const v = sound.play(n.m, 0.7); timers.push(setTimeout(() => v.stop(), n.long)); return; } const v = noteOn(k, 0.6); ringing.push(v); timers.push(setTimeout(() => { v.down = false; v.note.stop(); }, n.long)); }, n.at - first)); }); back.disabled = true;
+  R2.append(make('h3', { textContent: 'What you played' }), chips, hint, make('div', { className: 'side' }, rec, back, toBox, pad('Clear', () => { found = []; take = []; back.disabled = true; draw(); }))); draw(); L2.remove();
 
-  const send = list => { box2.add(list.map(c => ({ ...c }))); $('p-sandbox').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); };
   function facts() {
-    if (state.mode === 2) { draw(); return right.replaceChildren(make('h2', { textContent: 'What you played' }), chips, make('p', { className: 'soft-text', textContent: found.length ? '' : 'Hold three or more keys and the chord appears here.' }), make('div', { className: 'side' }, rec, back, toBox, pad('Clear', () => { found = []; take = []; back.disabled = true; facts(); }))); }
-    if (state.mode === 1) { const [n, st] = theory.SCALES[state.scale], c = [0, 2, 4, 5, 7, 9, 11].length === st.length ? st.map((s, i) => { const t = [0, 2, 4].map(k => (st[(i + k) % 7] - s + 12) % 12).join(); return { root: (state.root + s) % 12, kind: { '0,4,7': '', '0,3,7': 'm', '0,3,6': 'dim', '0,4,8': 'aug' }[t] ?? '' }; }) : [];
-      return right.replaceChildren(make('h2', { textContent: `${theory.ROOTS[state.root]} ${n.toLowerCase()}` }), pad('Play the scale', hear, 'go'), make('dl', {}, item('Notes', flats().join('  ')), item('Steps from the root', st.join('  ')), ...(c.length ? [item('Chords inside it', c.map(theory.label).join('  '))] : [])), ...(c.length ? [make('div', { className: 'side' }, pad('Send these chords to the sandbox', () => send(c)))] : [])); }
-    const f = INSIGHT[TYPES[state.type][1]], n = chordName(state.root, state.type, inFlats());
-    right.replaceChildren(make('h2', { textContent: n }), pad('Hear it', hear, 'go'), make('dl', {}, item('Feels', f.mood), item('Notes', spell(state.root, state.type, inFlats()).join('  ')), item('You hear it in', f.genres), item('Scales that fit', f.scales)),
-      make('p', { className: 'soft-text', textContent: 'Lowest note' }), choice('Lowest note', spell(state.root, state.type, inFlats()).slice(0, 4), () => state.turned, i => { state.turned = i; keep(); go(); }), make('p', { className: 'soft-text', textContent: 'Goes well with' }), make('div', { className: 'chips' }, ...theory.after({ root: state.root, kind: TYPES[state.type][1] }).near.map(x => make('button', { type: 'button', className: 'soft', textContent: theory.label(x), onclick: () => { state.root = x.root; state.type = TYPES.findIndex(t => t[1] === x.kind); state.turned = 0; update(); } }))), make('div', { className: 'side' }, pad('Add to the sandbox', () => send([{ root: state.root, kind: TYPES[state.type][1] }]))));
+    const [n, st] = theory.SCALES[state.scale], c = st.length === 7 ? st.map((s, i) => { const t = [0, 2, 4].map(k => (st[(i + k) % 7] - s + 12) % 12).join(); return { root: (state.root + s) % 12, kind: { '0,4,7': '', '0,3,7': 'm', '0,3,6': 'dim', '0,4,8': 'aug' }[t] ?? '' }; }) : [];
+    R1.replaceChildren(make('h3', { textContent: `${theory.ROOTS[state.root]} ${n.toLowerCase()}` }), pad('Play the scale', hearScale, 'go'), make('dl', {}, item('Notes', flats().join('  ')), item('Steps from the root', st.join('  ')), ...(c.length ? [item('Chords inside it', c.map(theory.label).join('  '))] : [])), ...(c.length ? [make('div', { className: 'side' }, pad('Send these chords to the sandbox', () => send(c)))] : []));
+    const f = INSIGHT[TYPES[state.type][1]], own = spell(state.root, state.type, inFlats());
+    R0.replaceChildren(make('h3', { textContent: chordName(state.root, state.type, inFlats()) }), pad('Hear it', hearChord, 'go'), make('dl', {}, item('Feels', f.mood), item('Notes', own.join('  ')), item('You hear it in', f.genres), item('Scales that fit', f.scales)),
+      make('p', { className: 'soft-text', textContent: 'Lowest note' }), choice('Lowest note', own.slice(0, 4), () => state.turned, i => { state.turned = i; keep(); go(); }), make('p', { className: 'soft-text', textContent: 'Goes well with' }), make('div', { className: 'chips' }, ...theory.after({ root: state.root, kind: TYPES[state.type][1] }).near.map(x => make('button', { type: 'button', className: 'soft', textContent: theory.label(x), onclick: () => { state.root = x.root; state.type = TYPES.findIndex(t => t[1] === x.kind); state.turned = 0; update(); } }))), make('div', { className: 'side' }, pad('Add to the sandbox', () => send([{ root: state.root, kind: TYPES[state.type][1] }]))));
   }
-    function update() { quiet(); $('ask').textContent = HOW[state.mode][0]; $('how').innerHTML = how(...HOW[state.mode].slice(1)); roots.hidden = state.mode === 2; types.hidden = state.mode !== 0; scales.hidden = state.mode !== 1; [roots, types, scales, modes].forEach(e => e.show()); page.querySelector('#p-piano').classList.toggle('free', state.mode === 2); facts(); keep(); if (plan) { if (playing) togglePlay(); if (state.mode === 2) { show({ text: ' ' }); $('notes').textContent = ''; $('mood').textContent = matchMedia('(pointer: coarse)').matches ? 'Press the keys, or slide across them' : 'Click the keys, or type A to K'; } else { naming(); if (state.mode === 1) { $('notes').textContent = flats().join(' '); $('mood').textContent = ''; } } refresh(); dirty = true; go(); } }
+  function update() { quiet(); [...roots, types, scales].forEach(e => e.show()); facts(); keep(); if (plan) { wallText(); refresh(); go(); } }
   update();
-  /* the opening: the piano plays through a few chords in light, and four doors say what can be done here */
-  const hall = page.querySelector('#p-piano'); let walk = 0;
-  const show1 = on => { clearInterval(walk); intro = on ? 0 : -1; hall.classList.toggle('intro', on); if (plan) layout(); if (on) { show({ text: ' ' }); if (!calm) walk = setInterval(() => { if (!document.hidden && !voices.length) { intro++; go(); } }, 1700); go(); } else update(); };
-  hall.querySelector('.doors3').append(...[['Find a chord', 'Any chord, and the keys to press'], ['Learn a scale', 'The notes that belong together'], ['Just play', 'Record it and see your chords named']].map(([t, d], i) => make('button', { type: 'button', onclick: () => { state.mode = i; show1(false); modes.querySelectorAll('button')[i].focus({ preventScroll: true }); } }, make('b', { textContent: t }), make('span', { textContent: d }))), make('a', { href: '#piano/sandbox' }, make('b', { textContent: 'Build a progression' }), make('span', { textContent: 'Connect chords into a song' })));
 
-  sound.load(); const back2 = { enter() { show1(false); box2.enter(); }, leave() { clearInterval(walk); quiet(); if (tape) rec.click(); if (plan) { if (playing) togglePlay(); silence(); } box2.leave(); }, at: { chords: 'p-piano', sandbox: 'p-sandbox' } };
-  try { gear.init(canvas); } catch { $('fail').hidden = false; zone.hidden = true; page.querySelector('.stagebox').classList.add('off'); return back2; }
+  /* one piano for the whole page: it stands in the section being read, and leaves its picture in the others */
+  let seat = null, walk = 0;
+  function sit(s) {
+    if (seat === s) return; if (seat) { if (tape) rec.click(); quiet(); silence(); voices = []; snap(); } seat = s; const i = seats.indexOf(s); s.append(stage); clearInterval(walk); intro = i ? -1 : 0; state.mode = Math.max(0, i - 1); page.classList.toggle('intro', !i); shown = null; layout(); wallText(); refresh();
+    if (!i && !calm) walk = setInterval(() => { if (!document.hidden && !box.hidden && !voices.length) { intro++; go(); } }, 1700); go();
+  }
+  function snap() { boot = 9; for (let i = 0; i < 3; i++) picture(0.4); const c = seat.querySelector('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); }
+  const nearest = () => { if (box.hidden || fingers.size || typed.size) return; const mid = innerHeight / 2, far = s => { const r = s.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - mid); }; sit(seats.reduce((a, b) => far(b) < far(a) ? b : a)); };
+  const photos = () => { for (const s of [...seats].reverse()) sit(s); };
+
+  sound.load(); const back2 = { enter() { box2.enter(); }, leave() { clearInterval(walk); quiet(); if (tape) rec.click(); if (plan) silence(); box2.leave(); }, at: { chords: 'p-chords', scales: 'p-scales', play: 'p-play', sandbox: 'p-sandbox' } };
+  try { gear.init(canvas); } catch { stage.replaceChildren(make('p', { className: 'lead', textContent: 'The piano needs WebGL, and this browser has it turned off. Everything else on this page works.' })); page.classList.add('nogl'); return back2; }
   fingersOn(); await document.fonts.load('700 40px Instrument', 'C#m7');
-  back2.enter = what => { show1(!what); const first = !plan; layout(); if (first && what) update(); box2.enter(); go(); };
+  addEventListener('scroll', () => { if (!box.hidden) nearest(); }, { passive: true });
+  let wide = 0; back2.enter = () => { if (wide !== innerWidth) { wide = innerWidth; seat = null; photos(); } const s = seat; seat = null; sit(s); nearest(); box2.enter(); }; addEventListener('resize', () => { if (box.hidden || wide === innerWidth) return; wide = innerWidth; seat = null; photos(); nearest(); });
   return back2;
 }

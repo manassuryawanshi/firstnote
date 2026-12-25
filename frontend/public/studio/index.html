@@ -30,32 +30,30 @@
     <a id="again" hidden></a>
   </div>
   </section>
-  <canvas id="thread" aria-hidden="true"></canvas>
-  <section class="stop" id="h-sing" style="--c:var(--amber)">
-    <h2>Sing it in your key.</h2><p class="lead">Every chord moves with you, in every song.</p>
-    <div id="verse"></div><div class="slot"></div>
-    <p><a class="pad wide" href="#amazing-grace">Open a song</a></p>
-  </section>
-  <section class="stop" id="h-board" style="--c:var(--green)">
-    <h2>One chord leads to the next.</h2><p class="lead">Start with any chord. Chordyn shows you what can follow.</p>
-    <div class="slot nodes"></div>
-    <p><a class="pad wide" href="#piano/sandbox">Build a progression</a></p>
-  </section>
-  <section class="stop" id="h-chord" style="--c:var(--pink)">
-    <h2>Put your fingers here.</h2><p class="lead"><b id="chordname"></b> and every other chord, with a number for each finger.</p>
-    <div class="slot six6"><div class="lane"></div></div>
-    <p><a class="pad wide" href="#guitar/chords">Find a chord</a></p>
-  </section>
-  <section class="stop" id="h-tune" style="--c:var(--pink)">
-    <h2>In tune in a minute.</h2><p class="lead" id="tunesay">The tuner listens and tells you which way to turn.</p>
-    <div class="slot"></div>
-    <p><a class="pad wide" href="#guitar/tuner">Open the tuner</a></p>
-  </section>
-  <section class="stop" id="h-learn" style="--c:var(--blue)">
-    <h2>From your first note to a finished song.</h2><p class="lead">Eleven levels. Every chapter has something to play.</p>
-    <div id="path"></div>
-    <p><a class="pad wide" id="begin" href="#learn">Start the course</a></p>
-  </section>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <section class="shot low" id="h-key" style="--c:var(--amber)"><div class="copy">
+    <h2>Every song, in your key.</h2><p>Search a song and get its words with the chords above them. Turn one knob, and every chord moves to where you can sing it.</p>
+    <a class="pad wide" href="#amazing-grace">Open a song</a></div></section>
+  <section class="shot right" id="h-sing" style="--c:var(--amber)"><div class="copy">
+    <h2>Both hands on the guitar.</h2><p>The words scroll by themselves, at your speed, and the line you are singing lights up. The screen stays on until you are done.</p>
+    <a class="pad wide" href="#amazing-grace">Try it with this song</a></div></section>
+  <section class="shot right" id="h-piano" style="--c:var(--green)"><div class="copy">
+    <h2>See the chord before you play it.</h2><p>Sixteen kinds of chords and eleven scales, on all twelve notes. The keys to press light up, and you hear a real grand piano.</p>
+    <a class="pad wide" href="#piano/chords">Find a chord</a></div></section>
+  <section class="shot " id="h-board" style="--c:var(--green)"><div class="copy">
+    <h2>Four chords can be a song.</h2><p>Put any chord on the board, see what goes well after it, and listen. Save it as MIDI and carry on in Logic or GarageBand.</p>
+    <a class="pad wide" href="#piano/sandbox">Build a progression</a></div></section>
+  <section class="shot low" id="h-chord" style="--c:var(--pink)"><div class="copy">
+    <h2>Every way to hold a chord.</h2><p>Easy shapes, barre chords, and the ones high up the neck, with a number for each finger. Strum them and keep the one that suits your hand.</p>
+    <a class="pad wide" href="#guitar/chords">Find your shape</a></div></section>
+  <section class="shot right" id="h-tune" style="--c:var(--pink)"><div class="copy">
+    <h2>In tune in a minute.</h2><p>Play a string. The needle shows which way to turn the peg, and stands straight when you are there. Works for six tunings.</p>
+    <a class="pad wide" href="#guitar/tuner">Open the tuner</a></div></section>
+  <section class="shot " id="h-learn" style="--c:var(--blue)"><div class="copy">
+    <h2>From your first note to a finished song.</h2><p>Eleven levels and 41 chapters: rhythm, ear, chords, guitar, piano, songwriting, singing and recording. Each one gives you something to play.</p>
+    <a class="pad wide" id="begin" href="#learn">Start the course</a></div></section>
+  <section class="shot all" id="h-all"><div class="copy"><h2>Where do you want to start?</h2>
+    <p class="spots"><a class="pad" href="#" id="tosongs" style="--c:var(--amber)">Find a song</a><a class="pad" href="#piano" style="--c:var(--green)">Piano</a><a class="pad" href="#guitar" style="--c:var(--pink)">Guitar</a><a class="pad" href="#learn" style="--c:var(--blue)">Learn</a></p></div></section>
   <section class="solid note">
     <img src="/studio/manas.jpg" width="900" height="900" alt="Manas Suryawanshi, smiling, in a yellow checked shirt" loading="lazy">
     <div><h2>Designed for artists. Engineered by one.</h2>
