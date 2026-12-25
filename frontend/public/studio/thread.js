@@ -1,5 +1,6 @@
 // One glowing string down the whole of Home. It leaves the search bar and runs through every `slot`, where it becomes the tool:
 // the line you sing, a cable, six guitar strings, a string to tune, the way through the course.
+// Between two tools it winds through real depth: far behind the page, then past the reader. Inside a tool it is always flat, so it meets the page exactly.
 import { calm } from './kit.js';
 const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, rgba = (c, a) => `rgba(${c.join()},${a})`, pale = c => c.map(v => Math.round(v + (255 - v) * 0.72));
 export const COLORS = { amber: [255, 150, 30], green: [20, 235, 90], pink: [255, 40, 105], blue: [70, 125, 255] };
@@ -11,7 +12,13 @@ export function route(start, slots, end, w) {
   slots.forEach((s, i) => { const right = i % 2 === 0, a = [right ? s.x0 : s.x1, s.y], b = [right ? s.x1 : s.x0, s.y], dy = a[1] - from[1], lean = right ? -turn : turn;
     if (way[1]) { const side = [Math.max(-20, a[0] - turn * 0.5), from[1] + dy * 0.42]; curve(from, [from[0], from[1] + dy * 0.3], [side[0], side[1] - dy * 0.3], side); curve(side, [side[0], side[1] + dy * 0.3], [a[0] + lean * 0.6, a[1]], a); } // out to the side first, so it does not cross the words
     else curve(from, [from[0] + way[0] * turn, from[1]], [a[0] + lean, a[1]], a); const n = Math.ceil(Math.abs(b[0] - a[0]) / 7); for (let k = 0; k <= n; k++) put(a[0] + (b[0] - a[0]) * k / n, s.y, i, k / n); from = b; way = [right ? 1 : -1, 0]; });
-  if (end) { const side = [way[0] > 0 ? Math.min(w + 14, from[0] + turn * 0.6) : Math.max(-14, from[0] - turn * 0.6), from[1] + (end[1] - from[1]) * (w > 640 ? 0.6 : 0.82)], dy = end[1] - from[1]; curve(from, [side[0] + way[0] * turn * 0.2, from[1]], [side[0], side[1] - dy * 0.3], side); curve(side, [side[0], end[1]], [end[0] + way[0] * w * 0.3, end[1]], end); } return out;
+  if (end) { const side = [way[0] > 0 ? Math.min(w + 14, from[0] + turn * 0.6) : Math.max(-14, from[0] - turn * 0.6), from[1] + (end[1] - from[1]) * (w > 640 ? 0.6 : 0.82)], dy = end[1] - from[1]; curve(from, [side[0] + way[0] * turn * 0.2, from[1]], [side[0], side[1] - dy * 0.3], side); curve(side, [side[0], end[1]], [end[0] + way[0] * w * 0.3, end[1]], end); } return deepen(out, w);
+}
+// Gives every free stretch a coil. z is 0 on the page, 1 at the reader's face, and below 0 behind the page.
+function deepen(pts, w) {
+  let i = 0, n = 0; while (i < pts.length) { if (pts[i].slot >= 0) { pts[i++].z = 0; continue; } const from = i; while (i < pts.length && pts[i].slot < 0) i++; const long = pts[i - 1].at - pts[from].at, way = n++ % 2 ? -1 : 1;
+    for (let k = from; k < i; k++) { const p = pts[k], t = (p.at - pts[from].at) / (long || 1), swell = calm || long < 500 ? 0 : Math.sin(Math.PI * t) ** 2, turn = 2 * Math.PI * 1.5 * t; const near = (1 - Math.cos(turn)) / 2; p.x += (w / 2 - p.x) * swell * near * 0.85 + swell * way * w * 0.18 * Math.sin(turn); /* across the middle only when near, so the thin far part stays beside the words */ p.z = swell * (0.12 - 1.15 * Math.cos(turn)); } }
+  return pts;
 }
 export function thread(home, canvas, start, end) {
   const pen = canvas.getContext('2d'); let slots = [], pts = [], r = 1, W = 0, H = 0, vh = 0, top = 0, head = 0, goal = 0, frame = 0, last = 0, pulses = [], high = [];
@@ -40,7 +47,7 @@ export function thread(home, canvas, start, end) {
   // How far a string is off its line at u (0 to 1).
   const off = (s, l, u) => (calm ? 0 : l.amp * Math.exp(-l.t * 2.1) * Math.sin(Math.PI * u * l.n) * Math.cos(l.t * 58)) + s.sag * Math.sin(Math.PI * u);
   function draw() {
-    pen.setTransform(r, 0, 0, r, 0, -top * r); pen.clearRect(0, top, W, H); const seen = p => p.y > top - 80 && p.y < top + H + 80, stops = [[pts[0].y, COLORS.amber], ...slots.map(s => [s.y, s.color])];
+    pen.setTransform(r, 0, 0, r, 0, -top * r); pen.clearRect(0, top, W, H); const seen = p => p.y > top - 80 && p.y < top + H + 80, eye = scrollY + vh / 2, put = p => { const k = 1 / (1 - p.z * 0.68); return { x: W / 2 + (p.x - W / 2) * k, y: eye + (p.y - eye) * k, k }; }, stops = [[pts[0].y, COLORS.amber], ...slots.map(s => [s.y, s.color])];
     // the light each tool throws on the wall behind it
     pen.globalCompositeOperation = 'lighter';
     for (const s of slots) { const rad = Math.max(W * 0.62, vh * 0.75); if (!s.run || s.wall === 0 || s.y + rad < top || s.y - rad > top + H) continue; const beat = Math.max(...s.lines.map(l => l.amp / 16 * Math.exp(-l.t * 2.1))), a = s.run * ((s.wall ?? 0.27) + 0.2 * Math.min(1, beat) + 0.1 * s.lit), g = pen.createRadialGradient(W / 2, s.y, 0, W / 2, s.y, rad);
@@ -48,12 +55,15 @@ export function thread(home, canvas, start, end) {
     const tint = f => { const g = pen.createLinearGradient(0, top, 0, top + H); let was = null; for (const [y, c] of stops) { const p = (y - top) / H; if (was && p > 0 && was[0] < 0) { const k = -was[0] / (p - was[0]); g.addColorStop(0, f(was[1].map((v, i) => Math.round(v + (c[i] - v) * k)))); } if (was && was[0] < 1 && p > 1) { const k = (1 - was[0]) / (p - was[0]); g.addColorStop(1, f(was[1].map((v, i) => Math.round(v + (c[i] - v) * k)))); } if (p >= 0 && p <= 1) g.addColorStop(p, f(c)); was = [p, c]; } if (was && was[0] < 0) g.addColorStop(0, f(was[1])); return g; };
     const coat = tint(c => rgba(c, 1)), core = tint(c => rgba(pale(c), 1)); pen.lineCap = 'butt'; pen.lineJoin = 'round';
     const stroke = (list, thin, loud) => { if (list.length < 2) return; pen.beginPath(); list.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y)); for (const [w, a, c] of [[34, 0.045, coat], [16, 0.1, coat], [7, 0.34, coat], [2.4, 0.95, core]]) { pen.lineWidth = w * thin; pen.globalAlpha = Math.min(1, a * loud); pen.strokeStyle = c; pen.stroke(); } pen.globalAlpha = 1; };
-    let i = 0; while (i < pts.length && pts[i].at <= head) { const k = pts[i].slot, list = []; const from = i; while (i < pts.length && pts[i].slot === k && pts[i].at <= head) i++; if (i === from) break; const own = pts.slice(from, i); if (pts[i] && pts[i].at <= head) own.push(k < 0 ? pts[i] : pts[i - 1]); if (!own.some(seen)) continue;
-      if (k < 0) { stroke(own.map(p => [p.x, p.y]), 1, 1); continue; } const s = slots[k];
+    // A stretch with depth is a ribbon: near parts are wide and out of focus, far parts are thin and dim.
+    const ribbon = list => { if (list.length < 2) return; for (const [w, a, c] of [[64, 0.014, coat], [50, 0.018, coat], [38, 0.024, coat], [28, 0.032, coat], [20, 0.045, coat], [13, 0.08, coat], [7, 0.32, coat], [2.4, 0.95, core]]) { const sharp = w < 10, left = [], right = [];
+      list.forEach((p, i) => { const a = list[Math.max(0, i - 1)], b = list[Math.min(list.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, far = Math.max(0, p.k - 1), wide = w * p.k * (sharp ? Math.max(0, 1 - far * 0.42) : 1 + far * 0.5) / 2; left.push([p.x - dy / l * wide, p.y + dx / l * wide]); right.unshift([p.x + dy / l * wide, p.y - dx / l * wide]); });
+      pen.beginPath(); [...left, ...right].forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y)); pen.globalAlpha = a; pen.fillStyle = c; pen.fill(); } pen.globalAlpha = 1; };
+    let i = 0; while (i < pts.length && pts[i].at <= head) { const k = pts[i].slot, list = []; const from = i; while (i < pts.length && pts[i].slot === k && pts[i].at <= head) i++; if (i === from) break; const own = pts.slice(from, i); if (pts[i] && pts[i].at <= head) own.push(k < 0 ? pts[i] : pts[i - 1]); if (k < 0) { const flat = own.map(put); if (flat.some(seen)) ribbon(flat); continue; } if (!own.some(seen)) continue; const s = slots[k];
       s.lines.forEach((l, n) => { const spread = s.lines.length > 1 ? (n - (s.lines.length - 1) / 2) * s.h / s.lines.length : 0, beat = l.amp / 14 * Math.exp(-l.t * 2.1); stroke(own.map(p => [p.x, p.y + spread * smooth(0, 0.09, p.u) * (1 - smooth(0.91, 1, p.u)) + off(s, l, p.u)]), s.lines.length > 1 ? 0.62 + n * 0.1 : 1, (l.off ? 0.3 : 1) * (1 + Math.min(1.4, beat) + s.lit * 0.6)); });
       if (s.lit > 0.02 && s.run === 1) blob(s.x0 + (s.x1 - s.x0) * s.spot, s.y + off(s, s.lines[0], s.spot), s.color, s.lit); }
-    const tip = pts.findLast(p => p.at <= head); if (tip && head > 0 && Math.abs(goal - head) > 30) blob(tip.x, tip.y, stops.findLast(([y]) => y <= tip.y + 60)?.[1] ?? COLORS.amber, 1); // the running end
-    for (const p of pulses) { const q = pts.findLast(x => x.at <= p.at); if (q && seen(q)) blob(q.x, q.y, p.color, 0.8); } pen.globalCompositeOperation = 'source-over';
+    const tip = pts.findLast(p => p.at <= head); if (tip && head > 0 && Math.abs(goal - head) > 30) blob(put(tip).x, put(tip).y, stops.findLast(([y]) => y <= tip.y + 60)?.[1] ?? COLORS.amber, 1); // the running end
+    for (const p of pulses) { const q = pts.findLast(x => x.at <= p.at); if (q && seen(put(q))) blob(put(q).x, put(q).y, p.color, 0.8); } pen.globalCompositeOperation = 'source-over';
   }
   function blob(x, y, c, a) { const g = pen.createRadialGradient(x, y, 0, x, y, 70); g.addColorStop(0, rgba(pale(c), 0.95 * a)); g.addColorStop(0.07, rgba(pale(c), 0.8 * a)); g.addColorStop(0.16, rgba(c, 0.42 * a)); g.addColorStop(1, rgba(c, 0)); pen.fillStyle = g; pen.fillRect(x - 70, y - 70, 140, 140); }
 

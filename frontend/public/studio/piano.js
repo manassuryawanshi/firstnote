@@ -1,5 +1,5 @@
 // The Piano page: the instrument in 3D, facts about the chosen chord, and a sandbox for progressions.
-import { $, make, pad, store, notes, list, choice, again } from './kit.js';
+import { $, make, pad, store, notes, list, choice, again, how } from './kit.js';
 import * as gear from './stage.js';
 import * as sound from './sound.js';
 import { TYPES, noteName, chordName, spell, family, voice, detect } from './chordbook.js';
@@ -17,7 +17,8 @@ const count = () => plan.hi - plan.lo + 1;
 const base = () => plan.lo + state.octave * 12;
 // Turning a chord moves its lowest note to the top. Notes that leave the keyboard come back an octave lower.
 const chordKeys = (root, type, turned = state.turned) => { const n = TYPES[type][2].map(i => plan.mid + root + i); for (let i = 0; i < turned; i++) n.push(n.shift() + 12); while (n[0] > plan.lo + 11) n.forEach((_, i) => { n[i] -= 12; }); return [...new Set(n.map(m => { while (m > plan.hi) m -= 12; return m - plan.lo; }))]; };
-const marked = () => state.mode === 0 ? chordKeys(state.root, state.type) : state.mode === 1 ? Array.from({ length: count() }, (_, i) => i).filter(i => theory.SCALES[state.scale][1].includes((plan.lo + i - state.root + 120) % 12)) : [];
+let intro = -1; // while the opening shows, the keys walk through the chords of the key by themselves
+const marked = () => intro >= 0 ? chordKeys(...pads()[intro % 4], 0) : state.mode === 0 ? chordKeys(state.root, state.type) : state.mode === 1 ? Array.from({ length: count() }, (_, i) => i).filter(i => theory.SCALES[state.scale][1].includes((plan.lo + i - state.root + 120) % 12)) : [];
 const pads = () => family(state.root, state.type);
 const inFlats = () => spell(state.root, state.type).some(n => /.b/.test(n));
 
@@ -206,10 +207,10 @@ export async function mount(page) {
   box = page; page.style.setProperty('--c', 'var(--green)');
   page.innerHTML = `<section id="p-piano"><div class="stagebox"><canvas id="c" aria-hidden="true"></canvas><div id="zone" aria-label="Piano keys. Play with a mouse, by touch, or with the computer keys A to K."></div>
       <p id="about"><b id="notes"></b><span id="mood"></span></p><div id="deck"></div><p id="fail" hidden>This piano needs WebGL, and this browser has it turned off. The sandbox below still works.</p></div>
-      <div class="left"><h1 id="ask"></h1><p class="lead" id="how"></p></div><div class="right" id="facts"></div></section>
-    <section id="p-sandbox"><h2>Build a progression.</h2><p class="lead">Tap a chord to see what can follow it. Drag chords around, pull a cable from one to another, and press Play.</p></section>`;
+      <div class="opening"><h1>What do you want to play?</h1><p class="lead">Press any key to hear it, or pick a place to start.</p><div class="doors3"></div></div><div class="left"><h2 id="ask"></h2><div id="how"></div></div><div class="right" id="facts"></div></section>
+    <section id="p-sandbox"><h2>Build a progression.</h2>${how('Tap a chord to add it to the board.', 'Tap a chord on the board to see what can follow it.', 'Press Play.')}</section>`;
   canvas = $('c'); deck = $('deck'); zone = $('zone'); const left = page.querySelector('.left'), right = $('facts');
-  const HOW = [['Find any chord.', 'Pick a note and a type. The keys to press light up.'], ['Learn any scale.', 'Every lit key belongs. Play only those and nothing sounds wrong.'], ['Just play.', 'Play anything. Chordyn names your chords and writes them down.']];
+  const HOW = [['Find any chord.', 'Pick a note.', 'Pick a type of chord.', 'Press the keys that light up.'], ['Learn any scale.', 'Pick a note.', 'Pick a scale.', 'Play only the lit keys. They all fit.'], ['Just play.', 'Press Record.', 'Play. Every chord gets its name.', 'Send the chords to the sandbox.']];
   const { sandbox } = await import('./sandbox.js'), box2 = sandbox($('p-sandbox'));
   const flats = () => theory.names(state.root, theory.SCALES[state.scale][1]), roots = notes(() => state.root, i => { state.root = i; update(); });
   const types = list('Type of chord', ORDER.map(i => { const b = theory.BOOK.find(x => x[1] === TYPES[i][1]); return [b[0], b[2]]; }), () => ORDER.indexOf(state.type), i => { state.type = ORDER[i]; state.turned = Math.min(state.turned, TYPES[state.type][2].length - 1); update(); });
@@ -237,12 +238,16 @@ export async function mount(page) {
     right.replaceChildren(make('h2', { textContent: n }), pad('Hear it', hear, 'go'), make('dl', {}, item('Feels', f.mood), item('Notes', spell(state.root, state.type, inFlats()).join('  ')), item('You hear it in', f.genres), item('Scales that fit', f.scales)),
       make('p', { className: 'soft-text', textContent: 'Lowest note' }), choice('Lowest note', spell(state.root, state.type, inFlats()).slice(0, 4), () => state.turned, i => { state.turned = i; keep(); go(); }), make('p', { className: 'soft-text', textContent: 'Goes well with' }), make('div', { className: 'chips' }, ...theory.after({ root: state.root, kind: TYPES[state.type][1] }).near.map(x => make('button', { type: 'button', className: 'soft', textContent: theory.label(x), onclick: () => { state.root = x.root; state.type = TYPES.findIndex(t => t[1] === x.kind); state.turned = 0; update(); } }))), make('div', { className: 'side' }, pad('Add to the sandbox', () => send([{ root: state.root, kind: TYPES[state.type][1] }]))));
   }
-    function update() { quiet(); $('ask').textContent = HOW[state.mode][0]; $('how').textContent = HOW[state.mode][1]; roots.hidden = state.mode === 2; types.hidden = state.mode !== 0; scales.hidden = state.mode !== 1; [roots, types, scales, modes].forEach(e => e.show()); page.querySelector('#p-piano').classList.toggle('free', state.mode === 2); facts(); keep(); if (plan) { if (playing) togglePlay(); if (state.mode === 2) { show({ text: ' ' }); $('notes').textContent = ''; $('mood').textContent = matchMedia('(pointer: coarse)').matches ? 'Press the keys, or slide across them' : 'Click the keys, or type A to K'; } else { naming(); if (state.mode === 1) { $('notes').textContent = flats().join(' '); $('mood').textContent = ''; } } refresh(); dirty = true; go(); } }
+    function update() { quiet(); $('ask').textContent = HOW[state.mode][0]; $('how').innerHTML = how(...HOW[state.mode].slice(1)); roots.hidden = state.mode === 2; types.hidden = state.mode !== 0; scales.hidden = state.mode !== 1; [roots, types, scales, modes].forEach(e => e.show()); page.querySelector('#p-piano').classList.toggle('free', state.mode === 2); facts(); keep(); if (plan) { if (playing) togglePlay(); if (state.mode === 2) { show({ text: ' ' }); $('notes').textContent = ''; $('mood').textContent = matchMedia('(pointer: coarse)').matches ? 'Press the keys, or slide across them' : 'Click the keys, or type A to K'; } else { naming(); if (state.mode === 1) { $('notes').textContent = flats().join(' '); $('mood').textContent = ''; } } refresh(); dirty = true; go(); } }
   update();
+  /* the opening: the piano plays through a few chords in light, and four doors say what can be done here */
+  const hall = page.querySelector('#p-piano'); let walk = 0;
+  const show1 = on => { clearInterval(walk); intro = on ? 0 : -1; hall.classList.toggle('intro', on); if (plan) layout(); if (on) { show({ text: ' ' }); if (!calm) walk = setInterval(() => { if (!document.hidden && !voices.length) { intro++; go(); } }, 1700); go(); } else update(); };
+  hall.querySelector('.doors3').append(...[['Find a chord', 'Any chord, and the keys to press'], ['Learn a scale', 'The notes that belong together'], ['Just play', 'Record it and see your chords named']].map(([t, d], i) => make('button', { type: 'button', onclick: () => { state.mode = i; show1(false); modes.querySelectorAll('button')[i].focus({ preventScroll: true }); } }, make('b', { textContent: t }), make('span', { textContent: d }))), make('a', { href: '#piano/sandbox' }, make('b', { textContent: 'Build a progression' }), make('span', { textContent: 'Connect chords into a song' })));
 
-  sound.load(); const back2 = { enter() { box2.enter(); }, leave() { quiet(); if (tape) rec.click(); if (plan) { if (playing) togglePlay(); silence(); } box2.leave(); }, at: { chords: 'p-piano', sandbox: 'p-sandbox' } };
+  sound.load(); const back2 = { enter() { show1(false); box2.enter(); }, leave() { clearInterval(walk); quiet(); if (tape) rec.click(); if (plan) { if (playing) togglePlay(); silence(); } box2.leave(); }, at: { chords: 'p-piano', sandbox: 'p-sandbox' } };
   try { gear.init(canvas); } catch { $('fail').hidden = false; zone.hidden = true; page.querySelector('.stagebox').classList.add('off'); return back2; }
   fingersOn(); await document.fonts.load('700 40px Instrument', 'C#m7');
-  back2.enter = () => { const first = !plan; layout(); if (first) update(); box2.enter(); go(); };
+  back2.enter = what => { show1(!what); const first = !plan; layout(); if (first && what) update(); box2.enter(); go(); };
   return back2;
 }

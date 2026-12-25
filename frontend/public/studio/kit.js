@@ -69,3 +69,10 @@ export function shape(w, open, say) {
   if (low > 1) s += `<text class="at" x="2" y="${Y(0) + 32}">${low}</text>`;
   return `<svg class="shape" viewBox="-2 0 292 ${Y(rows) + 6}" role="img" aria-label="${say}">${s}</svg>`;
 }
+
+// Three short steps that say what to do here.
+export const how = (...steps) => `<ol class="how">${steps.map(s => `<li>${s}</li>`).join('')}</ol>`;
+// Beats a minute from the moments of the taps, or nothing until there are enough of them.
+export const tempo = taps => { if (taps.length < 4) return null; const n = Math.round(60000 * (taps.length - 1) / (taps.at(-1) - taps[0])); return n >= 30 && n <= 300 ? n : null; };
+// A row of the seven chords of a key. One tap adds a chord, so nobody has to know which ones fit.
+export const palette = (key, add, name) => { const e = make('div', { className: 'palette', role: 'group', ariaLabel: 'Add a chord' }); e.show = () => e.replaceChildren(make('span', { textContent: 'Add a chord' }), ...[[0, ''], [2, 'm'], [4, 'm'], [5, ''], [7, ''], [9, 'm'], [11, 'dim']].map(([by, kind]) => { const c = { root: (key() + by) % 12, kind }; return Object.assign(pad(name(c), () => add(c)), { ariaLabel: `Add ${name(c)}` }); })); e.show(); return e; };

@@ -20,36 +20,36 @@
   <div id="hero">
     <h1><span>The song </span><span>in your head.</span><br><span>Under your </span><span>fingers.</span></h1>
     <p id="sub">Chords and lyrics for guitar and piano, in any key.</p>
-    <form id="find" role="search">
+    <div class="seek"><form id="find" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
       <input id="q" type="search" placeholder="Song or artist" aria-label="Search for a song or artist" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
       <button id="openit" class="pad" aria-label="Open this song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </form>
-    <div id="quick" role="group" aria-label="Tools"><a class="pad door" href="#guitar/tuner" style="--c:var(--pink)">Tuner</a><a class="pad door" href="#guitar/chords" style="--c:var(--pink)">Guitar chords</a><a class="pad door" href="#piano/chords" style="--c:var(--green)">Piano chords</a><a class="pad door" href="#piano/sandbox" style="--c:var(--green)">Sandbox</a><a class="pad door" href="#guitar/scales" style="--c:var(--pink)">Scales</a><a class="pad door" href="#learn/m11-c1" style="--c:var(--blue)">Ear trainer</a></div>
+    <div id="results" hidden></div></div>
+    <div id="quick"><button id="tools" type="button" aria-expanded="false" aria-controls="doors">Tools<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button><div id="doors" hidden><a class="pad door" href="#guitar/tuner" style="--c:var(--pink)">Tuner</a><a class="pad door" href="#guitar/chords" style="--c:var(--pink)">Guitar chords</a><a class="pad door" href="#piano/chords" style="--c:var(--green)">Piano chords</a><a class="pad door" href="#piano/sandbox" style="--c:var(--green)">Sandbox</a><a class="pad door" href="#guitar/scales" style="--c:var(--pink)">Scales</a><a class="pad door" href="#learn/m11-c1" style="--c:var(--blue)">Ear trainer</a></div></div>
     <a id="again" hidden></a>
-    <div id="results" hidden></div>
   </div>
   </section>
   <canvas id="thread" aria-hidden="true"></canvas>
   <section class="stop" id="h-sing" style="--c:var(--amber)">
     <h2>Sing it in your key.</h2><p class="lead">Every chord moves with you, in every song.</p>
     <div id="verse"></div><div class="slot"></div>
-    <div class="panel free" id="player"></div>
+    <p><a class="pad wide" href="#amazing-grace">Open a song</a></p>
   </section>
   <section class="stop" id="h-board" style="--c:var(--green)">
-    <h2>Drag an idea into a song.</h2><p class="lead">Tap a chord to see what can follow it. Pull a cable to connect two.</p>
-    <div class="slot flat"></div>
+    <h2>One chord leads to the next.</h2><p class="lead">Start with any chord. Chordyn shows you what can follow.</p>
+    <div class="slot nodes"></div>
+    <p><a class="pad wide" href="#piano/sandbox">Build a progression</a></p>
   </section>
   <section class="stop" id="h-chord" style="--c:var(--pink)">
-    <h2>Put your fingers here.</h2>
-    <div class="named"><b id="chordname"></b><p id="chordabout"></p></div>
+    <h2>Put your fingers here.</h2><p class="lead"><b id="chordname"></b> and every other chord, with a number for each finger.</p>
     <div class="slot six6"><div class="lane"></div></div>
-    <div class="panel free" id="chordtools"></div>
+    <p><a class="pad wide" href="#guitar/chords">Find a chord</a></p>
   </section>
   <section class="stop" id="h-tune" style="--c:var(--pink)">
-    <h2>Straight means in tune.</h2><p class="lead">Press Listen and play a string. It hangs when it is low and arches when it is high.</p>
-    <div class="named"><b id="tunenote">E</b><p id="tunesay" aria-live="polite"></p></div><div class="slot"></div>
-    <div class="panel free" id="tunetools"></div>
+    <h2>In tune in a minute.</h2><p class="lead" id="tunesay">The tuner listens and tells you which way to turn.</p>
+    <div class="slot"></div>
+    <p><a class="pad wide" href="#guitar/tuner">Open the tuner</a></p>
   </section>
   <section class="stop" id="h-learn" style="--c:var(--blue)">
     <h2>From your first note to a finished song.</h2><p class="lead">Eleven levels. Every chapter has something to play.</p>
@@ -73,8 +73,9 @@
 <article id="song" hidden tabindex="-1">
   <header id="top"><a id="back" href="#" aria-label="Back to search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></a>
     <p id="small" aria-hidden="true"></p>
-    <a class="pad" id="edit" hidden>Edit</a><button class="pad" id="smaller" type="button" aria-label="Smaller text">A</button><button class="pad" id="bigger" type="button" aria-label="Larger text">A</button><button class="pad" id="clean" type="button">Clean view</button></header>
+    <a class="pad" id="edit" hidden>Edit</a><button class="pad" id="smaller" type="button" aria-label="Smaller text">A</button><output id="sized" aria-label="Text size"></output><button class="pad" id="bigger" type="button" aria-label="Larger text">A</button><button class="pad" id="clean" type="button">Clean view</button></header>
   <h2 id="title"></h2><p id="by"></p>
+  <div id="about-song"><p><small>Key</small><b id="inkey"></b></p><p><small>Shapes</small><b id="shapes"></b></p><button id="beat" type="button"><small>Tempo</small><b id="bpm"></b></button></div>
   <div id="used" aria-label="Chords in this song"></div>
   <div id="sheet"></div>
 </article>
