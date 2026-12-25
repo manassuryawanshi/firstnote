@@ -2,6 +2,7 @@ import * as strings from './strings.js';
 import { wake, pluck, strum } from './pluck.js';
 import { knob } from './gear.js';
 import { home as build } from './home.js';
+import { note } from './note.js';
 import { clicks, tick as click } from './click.js';
 import { $, make, store, calm, again, fretboard, flip, tempo } from './kit.js';
 import { SONGS, parse, shift, keyAfter, chordsIn, describe, TUNING } from './songs.js';
@@ -49,7 +50,7 @@ function spread(box) {
 }
 addEventListener('resize', () => { if (song) { spread($('sheet')); measure(); } });
 const strumChord = (c, up = 0) => { const d = describe(c); if (d) { wake(); strum(d.frets.flatMap((f, i) => f < 0 ? [] : [TUNING[i] + f + up])); } return d; };
-const front = build();
+const front = build(); note(document.querySelector('.note'));
 $('ends').append(...tabs.map(t => make('a', { href: t.getAttribute('href'), textContent: t.textContent, onclick: t.onclick })));
 { const b = $('clicks'), show = () => b.setAttribute('aria-checked', clicks()); show(); b.onclick = () => { clicks(!clicks()); show(); click(); }; }
 
@@ -74,6 +75,14 @@ function touch(x0, y0, x1, y1, sound) {
   });
   seen = 1; run();
 }
+// The panel under the pointer glows round its edge, nearest the pointer, like the search bar.
+let near = null;
+addEventListener('pointermove', e => {
+  const on = e.pointerType === 'mouse' && e.target.closest?.('.unit,label.deck') || null;
+  if (on !== near) { near?.querySelector(':scope>.halo')?.classList.remove('on'); near = on; } if (!on) return;
+  let halo = on.querySelector(':scope>.halo'); if (!halo) { halo = on.appendChild(make('i', { className: 'halo' }, make('b'))); halo.firstChild.style.borderRadius = getComputedStyle(on).borderRadius; }
+  const b = on.getBoundingClientRect(); halo.style.setProperty('--mx', e.clientX - b.left + 90 + 'px'); halo.style.setProperty('--my', e.clientY - b.top + 90 + 'px'); requestAnimationFrame(() => halo.classList.toggle('on', near === on));
+});
 const points = new Map();
 // Moving over the strings lights them silently. Pressing or touching plays them.
 home.addEventListener('pointerdown', e => { if (e.target !== canvas) return; $('q').blur(); wake(); points.set(e.pointerId, [e.clientX, e.clientY, true]); strings.reach(e.clientX, e.clientY, true); touch(e.clientX - 14, e.clientY, e.clientX + 14, e.clientY, true); });

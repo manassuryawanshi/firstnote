@@ -3,6 +3,7 @@
   --show:Instrument;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+html:has(body.home){overscroll-behavior-y:none}/* a pulled page would leave the fixed lights behind */
 html{background:var(--black);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--black);color:var(--white);font:400 16px/1.5 var(--show),system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
 button,input{font:inherit;color:inherit}
@@ -175,8 +176,14 @@ body.pure.idle #unclean:not(:focus-visible){opacity:0}
 .spots a{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 20px;white-space:nowrap}.spots a::after{content:"";order:-1;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 7px var(--c),0 0 18px var(--c)}
 .flat #world{display:none}.flat .shot{height:auto;padding:110px 0;background:radial-gradient(60% 80% at 50% 50%,color-mix(in srgb,var(--c) 20%,#030303),#030303)}.flat .copy{position:static;opacity:1;translate:0;padding-block:0}.flat .copy a{pointer-events:auto}.flat .spots a{position:static;margin:0 10px 12px 0}
 .note.solid,footer.solid{background:var(--black)}.note.solid::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:26vh;background:linear-gradient(#03030300,var(--black));pointer-events:none}
-.note{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;gap:clamp(32px,6vw,96px);padding-inline:max(clamp(20px,5vw,72px),calc(50vw - 560px));text-align:left}
-.note img{display:block;width:100%;height:auto;border-radius:6px}
+.note.solid{display:grid;grid-template-columns:min(48vw,88svh,820px) minmax(0,1fr);align-items:center;gap:clamp(24px,3vw,56px);min-height:100svh;padding-block:40px;padding-inline:max(0px,50vw - 760px) max(clamp(20px,5vw,72px),50vw - 640px);text-align:left}
+.note canvas{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}.note>div:last-child{position:relative;z-index:2}
+/* The photo has no frame: the stage melts into the page, and one light follows the pointer. */
+@property --sx{syntax:"<length-percentage>";inherits:true;initial-value:50%}@property --sy{syntax:"<length-percentage>";inherits:true;initial-value:52%}
+.pic{position:relative;transition:--sx .35s ease-out,--sy .35s ease-out;mask:linear-gradient(90deg,#0000,#000 14%,#000 80%,#0000),linear-gradient(#0000,#000 9%,#000 80%,#0000);mask-composite:intersect}
+.pic img{display:block;width:100%;height:auto}.pic::after{content:"";position:absolute;inset:0;background:radial-gradient(52% 44% at var(--sx) var(--sy),#0000 25%,#0303038c)}
+.note.dark .pic{opacity:.06}.note.live .pic{animation:lights 1.2s linear}@keyframes lights{0%{opacity:.06}12%{opacity:.75}20%{opacity:.12}48%{opacity:.12}56%{opacity:.95}64%{opacity:.6}100%{opacity:1}}
+.gap{height:112px;margin:4px 0 14px}.links{display:flex;flex-wrap:wrap;align-items:center}.strum{padding:0 22px;margin-left:4px}
 .note h2{margin:0 0 28px;font-size:clamp(34px,4vw,56px)}
 .note p{margin:0 0 1em;max-width:32em;color:#c3c8c4;font-size:clamp(17px,1.4vw,19px);line-height:1.5}
 .note p:nth-last-of-type(2){color:var(--white);font-weight:600}
@@ -443,7 +450,7 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
   .copy,.right .copy{padding:0 20px calc(108px + var(--b));justify-content:flex-end;gap:12px}.copy h2,.all .copy h2{max-width:none;font-size:clamp(34px,10.4vw,56px)}.copy p{max-width:none;font-size:17px;line-height:1.38}.all .copy{justify-content:flex-end}.spots{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}.spots a{position:static;translate:0!important}.shot{height:150svh}
   
   .solid{padding-block:96px}
-  .note{grid-template-columns:1fr}
+  .note.solid{grid-template-columns:minmax(0,1fr);gap:0;min-height:0;padding:0 0 60px}.note>div:last-child{padding-inline:20px;margin-top:-40px}.pic{mask:linear-gradient(#0000,#000 9%,#000 76%,#0000)}.pic::after{background:none}.gap{height:104px}.strum{margin:8px 0 0}
   footer.solid{display:block;padding-bottom:calc(110px + var(--b))}#ends button,footer a{margin-right:20px}
   #bar{padding:10px 10px 12px;--d:52px}#row{gap:4px}.dial{flex:1;flex-direction:column;gap:7px;text-align:center}.dial strong{display:inline;font-size:16px}.dial span{white-space:nowrap}#go{height:74px;width:92px}
   #shape{gap:14px;padding:14px;bottom:calc(128px + var(--b))}#shape .fret{width:92px}#shape .what{flex:none;min-width:86px}#shape .keys{height:78px;margin-right:10px}body.trayed #shape{bottom:calc(194px + var(--b))}
@@ -533,3 +540,7 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
 #tags b{position:absolute;z-index:2;translate:-50% -50%;color:#eafff0;font-weight:700;line-height:1;pointer-events:none;text-shadow:0 1px 5px #000c}#tags i{display:grid;place-items:center;width:1.5em;height:1.5em;margin:.45em auto 0;border-radius:50%;background:#04140ad9;color:#8dffb0;font:650 .82em/1 var(--show),sans-serif;text-shadow:none}#mood{transition:color .2s}.right-one #mood{color:#7dffa6;font-weight:650}.right-one #tags i{background:#dfffe8;color:#04140a}
 @media(min-width:1100px){.bench .list{grid-template-columns:minmax(0,2fr) minmax(0,2fr);align-content:start}.bench .list p{grid-column:1/-1;margin:10px 0 2px}.bench .list button{padding:0 2px 0 24px;min-height:36px;font-size:15px;letter-spacing:-.015em;white-space:nowrap}.bench .list button::before{left:9px}.bench .list p{padding-left:9px}}
 @media(max-width:640px){#p-piano .how{gap:8px;font-size:15px;margin-top:14px}#p-piano .how li::before{width:24px;height:24px;font-size:13px}#p-piano h1{font-size:34px}#page-piano{padding-top:calc(78px + var(--t))}#p-piano .bench{margin-top:18px;gap:12px}}
+
+/* The light of the search bar, for the panel the pointer is on. */
+.unit,label.deck{position:relative}.halo{position:absolute;inset:-90px;z-index:1;pointer-events:none;opacity:0;transition:opacity .3s;mask:radial-gradient(260px 220px at var(--mx) var(--my),#000,#0000)}.halo.on{opacity:1}
+.halo b{position:absolute;inset:90px;border-radius:inherit;box-shadow:0 0 2px 1px color-mix(in srgb,var(--c) 70%,#fff),0 0 14px 2px var(--c),0 0 60px 4px color-mix(in srgb,var(--c) 60%,#0000)}
