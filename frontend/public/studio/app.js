@@ -34,7 +34,7 @@ function move() {
 }
 addEventListener('scroll', move, { passive: true });
 // The highlight in the menu slides to the page that is open.
-function mark(i) { const a = tabs[i]; thumb.style.transform = `translateX(${a.offsetLeft}px)`; thumb.style.width = a.offsetWidth + 'px'; tabs.forEach((t, k) => k === i ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')); }
+function mark(i) { const a = tabs[i]; a.parentElement.style.setProperty('--k', `var(--${['amber', 'green', 'pink', 'blue'][i]})`); thumb.style.transform = `translateX(${a.offsetLeft}px)`; thumb.style.width = a.offsetWidth + 'px'; tabs.forEach((t, k) => k === i ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')); }
 for (const a of [tabs[0], document.querySelector('.brand')]) a.onclick = e => { e.preventDefault(); if (home.hidden) location.hash = ''; else scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); };
 
 /* lines of a song */

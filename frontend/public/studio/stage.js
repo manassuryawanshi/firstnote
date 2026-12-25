@@ -112,7 +112,7 @@ export function init(canvas) {
         float h=vUv.y>uFront?max(up,0.):down*1.3;
         float lit=spread(x,h);
         vec3 c=vec3(.0042,.0048,.0046)*(1.+1.6*exp(-pow(length(vUv*vec2(.75,1.)-vec2(0.,.55)),2.)*2.));
-        c+=uLight*(.03*exp(-max(up,0.)*.3)*exp(-x*x*.006)*step(uFront,vUv.y)+.010*exp(-max(down,0.)*.6)*step(vUv.y,uFront)); // a lamp behind the instrument, always on
+        c+=uLight*(.03*exp(-max(up,0.)*.3)*exp(-x*x*.006)*step(uFront,vUv.y)+.03*exp(-max(down,0.)*.9)*exp(-x*x*.006)*step(vUv.y,uFront)); // a lamp behind the instrument, always on
         c+=glow(lit*.5);
         vec2 b=(vUv-uBox.xy)/uBox.zw;
         if(b.x>0.&&b.x<1.&&b.y>0.&&b.y<1.){

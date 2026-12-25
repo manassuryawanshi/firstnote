@@ -25,8 +25,10 @@ nav a{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;bor
 nav svg{display:none;width:23px;stroke-width:1.7}
 nav a:hover{color:var(--white)}
 nav,nav a{position:relative}
-nav [aria-current]{color:var(--white)}
-#thumb{position:absolute;left:0;top:5px;bottom:5px;border-radius:99px;background:#2b2d2c;box-shadow:inset 0 1px 0 #ffffff1f}
+nav [aria-current],nav [aria-current]:hover{color:color-mix(in srgb,var(--k) 42%,#fff);text-shadow:0 0 14px var(--k)}
+nav [aria-current] svg{filter:drop-shadow(0 0 3px var(--k)) drop-shadow(0 0 9px var(--k))}
+nav{transition:--k .35s}
+#thumb{position:absolute;left:0;top:5px;bottom:5px;border-radius:99px;background:linear-gradient(#262928,#151716);box-shadow:inset 0 1px 0 #ffffff2e,inset 0 -1px 0 color-mix(in srgb,var(--k) 60%,#0000),0 2px 2px 0 var(--k),0 3px 12px var(--k),0 7px 26px -2px var(--k)} /* the open tab is a key with its light on */
 #hero{position:absolute;left:50%;top:clamp(104px,17vh,190px);transform:translateX(-50%);width:min(1100px,100% - 40px);text-align:center;pointer-events:none;opacity:var(--h,1);transition:opacity .25s}
 #hero>*{pointer-events:auto}
 /* The search bar's light falls on the letters above it. */
@@ -37,13 +39,12 @@ h1{margin:0;padding-bottom:.08em;font:700 clamp(40px,min(7vw,12.5vh),108px)/1.02
 #find svg{width:22px;flex:none;color:var(--soft)}
 #openit{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%}
 #openit svg{color:var(--white)}
-/* The arrow is the RGB key: black cap, and the colour runs through the letter and the light below it. */
+/* The arrow is a black key with the light of the search bar in its letter and under its cap. */
 @property --k{syntax:"<color>";inherits:true;initial-value:#ff9d2e}
 #openit svg{transition:color .15s,filter .15s}#openit:active{box-shadow:inset 0 0 0 1px #ffffff0a,0 1px 0 #080908,0 1px 6px 2px var(--k),0 0 34px var(--k)}
 #openit:active::before{opacity:0}
-@media(hover:hover){#openit:hover{animation:rgb 3.2s linear infinite}#openit:hover:not(:active){box-shadow:inset 0 1px 0 #ffffff24,inset 0 0 0 1px #ffffff0a,0 4px 0 #080908,0 5px 3px 2px var(--k),0 7px 26px 1px var(--k)}}
+@media(hover:hover){#openit:hover:not(:active){box-shadow:inset 0 1px 0 #ffffff24,inset 0 0 0 1px #ffffff0a,0 4px 0 #080908,0 5px 3px 2px var(--k),0 7px 26px 1px var(--k)}}
 #openit:is(:hover,:active,:focus-visible) svg{color:color-mix(in srgb,var(--k) 72%,#fff);filter:drop-shadow(0 0 3px var(--k)) drop-shadow(0 0 9px var(--k))}
-@keyframes rgb{0%,100%{--k:#ff9d2e}25%{--k:#ff2e78}50%{--k:#3b7bff}75%{--k:#2bff6a}}
 /* The rim of the bar catches the light where the pointer is. */
 #find::after{content:"";position:absolute;inset:-1px;padding:2px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(180px 120px at var(--mx,50%) var(--my,50%),#ffd9a3,#ff9d2ecc 35%,#ff9d2e00);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 @media(hover:hover){#find:hover::after{opacity:1}}
@@ -436,8 +437,8 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
 .wave{display:block;width:100%;height:100px;margin-top:16px}.words a{color:#a9c3ff}
 @media(max-width:640px){
   #head{grid-template-columns:1fr auto}
-  nav{position:fixed;left:14px;right:14px;bottom:calc(12px + var(--b));justify-content:space-between;border-radius:24px;padding:6px}#thumb{top:6px;bottom:6px;border-radius:18px}
-  nav a{flex:1;flex-direction:column;justify-content:center;gap:5px;min-height:56px;padding:0;border-radius:18px;font-size:12px}
+  nav{position:fixed;left:14px;right:14px;bottom:calc(12px + var(--b));justify-content:space-between;max-width:420px;margin:auto;padding:5px}#thumb{top:5px;bottom:5px}
+  nav a{flex:1;flex-direction:column;justify-content:center;gap:4px;min-height:54px;padding:0;font-size:12px}
   nav svg{display:block}
   body:has(#q:focus,#lookup:focus) nav{opacity:0;pointer-events:none}
   #hero{top:clamp(76px,12vh,120px)}
@@ -529,11 +530,11 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
 @media(max-width:640px){.past .brand{font-size:0;gap:0}#seek2{white-space:nowrap}.ends{gap:12px}#seek2{padding:0 14px 0 11px}}
 .low .copy p{max-width:19em}
 
-.stagebox{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}.stagebox::after{content:"";position:absolute;z-index:1;left:0;right:0;height:90px;pointer-events:none}.stagebox::after{bottom:-1px;height:60px;background:linear-gradient(#0000,var(--black))}#c{position:absolute;inset:0;width:100%;height:100%}#about{z-index:2}
+.stagebox{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}#c{position:absolute;inset:0;width:100%;height:100%}#about{z-index:2}
 .bench .left>.choice .pad{flex:1}.bench .left>.choice{width:100%}.played{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;padding:18px 22px;text-align:left}.played .heard{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-width:0}.played .heard p{margin:0}.played .side{display:flex;flex-wrap:wrap;gap:12px 10px;margin:0;flex:none}#p-sandbox{scroll-margin-top:72px}#g-open.opening{min-height:clamp(330px,48svh,480px)}
 @media(max-width:1099px){.stagebox{position:relative;inset:auto}.played{flex-direction:column;align-items:flex-start}.played .side{flex:auto}.bench .left>.choice{order:-2;width:auto;max-width:460px}}
 .wires6{-webkit-mask:linear-gradient(90deg,#000,#0000 13% 87%,#000);mask:linear-gradient(90deg,#000,#0000 13% 87%,#000)}
-@media(min-width:1100px){.stagebox::after{height:130px}}
+@media(min-width:1100px){#c{--end:130px}}
 #g-open+section{margin-top:0}
 @media(max-width:380px){#seek2{font-size:0;gap:0;padding:0 13px}}
 /* names on the lit keys, and the finger for each */
@@ -541,10 +542,12 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
 @media(min-width:1100px){.bench .list{grid-template-columns:minmax(0,2fr) minmax(0,2fr);align-content:start}.bench .list p{grid-column:1/-1;margin:10px 0 2px}.bench .list button{padding:0 2px 0 24px;min-height:36px;font-size:15px;letter-spacing:-.015em;white-space:nowrap}.bench .list button::before{left:9px}.bench .list p{padding-left:9px}}
 @media(max-width:640px){#p-piano .how{gap:8px;font-size:15px;margin-top:14px}#p-piano .how li::before{width:24px;height:24px;font-size:13px}#p-piano h1{font-size:34px}#page-piano{padding-top:calc(78px + var(--t))}#p-piano .bench{margin-top:18px;gap:12px}}
 
+/* Glows reach past the edge of a panel, and must never make the page wider than the screen. */
+#pages,#home{overflow-x:clip}
 /* The light of the search bar, for the panel the pointer is on. */
 .unit,label.deck{position:relative}.halo{position:absolute;inset:-90px;z-index:1;pointer-events:none;opacity:0;transition:opacity .3s;mask:radial-gradient(260px 220px at var(--mx) var(--my),#000,#0000)}.halo.on{opacity:1}
 .halo b{position:absolute;inset:90px;border-radius:inherit;box-shadow:0 0 2px 1px color-mix(in srgb,var(--c) 70%,#fff),0 0 14px 2px var(--c),0 0 60px 4px color-mix(in srgb,var(--c) 60%,#0000)}
 
 #flow{position:fixed;z-index:-1;left:0;top:0;width:100%;height:100lvh;pointer-events:none;mix-blend-mode:screen}#home #flow{z-index:auto}
 /* Black in the piano's picture lets the falling light behind it through. */
-#c{mix-blend-mode:screen;mask:linear-gradient(#0000,#000 90px)}
+#c{mix-blend-mode:screen;mask:linear-gradient(#0000,#000 90px,#000 calc(100% - var(--end,90px)),#0000)}

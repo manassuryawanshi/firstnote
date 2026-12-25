@@ -51,7 +51,7 @@ void main(){
   // Opening a song: light rushes in from the horizon, then the land splits and passes on both sides.
   if(uWave>=0.){ float q=s-uWave*1.9; if(uFret>.5) q=(1./z-1./${FAR}.)/(1./${NEAR}-1./${FAR}.)-uWave*1.9; level+=1.5*exp(-pow(q/.16,2.))+.9*smoothstep(0.,-.1,q)*exp(-max(0.,-q)*1.1); }
   if(uFret<.5) p.x+=sign(x)*uPart*uSize.x*(.25+.9*s); p.y+=uPart*uSize.y*(uFret>.5?.9*min(1.,3./z):.5*s);
-  vLit=rainbow(p.x/uSize.x); vTint=mix(uTint,vLit,clamp(uWave*3.,0.,1.)); // the net rests in one colour and answers in all four
+  vLit=vTint=mix(uTint,rainbow(p.x/uSize.x),clamp(uWave*3.,0.,1.)); // the net is one light, and shows all four only while a song opens
   vLevel=level*fog; vCore=clamp(5.5/z,.75,1.9); vEnd=(uFret>.5?1.:smoothstep(0.,.04,s))*(uFret>.5?exp(-uPart*7.):1.-uPart*.6);
   vHalf=mix(vCore*2.2+.6,(uFret>.5?16.:26.)*mix(.22,1.,smoothstep(9.,3.5,z)),smoothstep(0.,.3,vLevel)); vD=e*vHalf; p+=n*vD;
   gl_Position=vec4(p.x/uSize.x*2.-1.,1.-p.y/uSize.y*2.,0.,1.);
