@@ -1,0 +1,272 @@
+import * as strings from './strings.js';
+import { wake, pluck, strum } from './pluck.js';
+import { piano as clavier, guitar as neck, circle } from './rooms.js';
+import { knob } from './gear.js';
+import { home as build } from './home.js';
+import { clicks, tick as click } from './click.js';
+import { $, make, store, calm, again, fretboard } from './kit.js';
+import { SONGS, parse, shift, keyAfter, chordsIn, describe, TUNING } from './songs.js';
+import { ONE_TAP, mine, local, search, load, elsewhere } from './find.js';
+
+// Apple's own typeface where the device has it. Other systems map the name to something else, so ask first.
+if (/Mac|iPhone|iPad/.test(navigator.platform)) document.documentElement.style.setProperty('--show', '-apple-system, Instrument');
+
+/* ---------- strings ---------- */
+const canvas = $('strings'), home = $('home');
+const works = strings.init(canvas);
+// Four octaves of a five-note scale: no two strings can clash.
+const NOTES = Array.from({ length: 21 }, (_, i) => 43 + Math.floor(i / 5) * 12 + [0, 2, 4, 7, 9][i % 5]);
+let frame = 0, last = 0, leave = null, seen = 0;
+let hidden = false;
+function fit() {
+  if (!works || home.hidden) return;
+  const w = innerWidth, h = canvas.clientHeight, safe = document.querySelector('.first').clientHeight, bar = $('find').getBoundingClientRect(), tall = w <= 640;
+  const under = $('quick').getBoundingClientRect().bottom + scrollY;
+  strings.resize(w, h, Math.min(safe * 0.86, under + (tall ? 14 : safe * 0.03)), [bar.left + bar.width / 2, bar.top + scrollY + bar.height / 2, bar.width / 2, bar.height / 2], [clavier, neck, circle].map(f => f(w, safe, tall))); // the shapes the net takes when a page opens
+  move(); strings.draw(0, true); run();
+}
+/* the net belongs to the search bar: scrolling on hands over to the string */
+const tabs = [...document.querySelectorAll('nav a')], thumb = $('thumb');
+function move() {
+  if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(0, y); hidden = y > h; canvas.style.opacity = Math.max(0, 1.15 - y / h * 1.3);
+  $('hero').style.setProperty('--h', Math.max(0, 1 - y / h * 1.8)); seen = 1; run();
+}
+addEventListener('scroll', move, { passive: true });
+// The highlight in the menu slides to the page that is open.
+function mark(i) { const a = tabs[i]; thumb.style.transform = `translateX(${a.offsetLeft}px)`; thumb.style.width = a.offsetWidth + 'px'; tabs.forEach((t, k) => k === i ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')); }
+for (const a of [tabs[0], document.querySelector('.brand')]) a.onclick = e => { e.preventDefault(); if (home.hidden) location.hash = ''; else scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); };
+
+/* lines of a song */
+const piece = (parts, name) => parts.map(p => make('p', { className: 'line' }, ...p.words.flatMap(w => [make('span', { className: 'w' + (w.some(s => s.chord) ? ' has' : '') }, ...w.map(s => {
+  const e = make('span', { className: 's' }); if (s.chord) { const b = make('button', { type: 'button', className: 'ch', textContent: name(s.chord) }); b.dataset.c = s.chord; e.append(b); } e.append(s.text || '\u00a0'); return e; })), ' '])));
+// Chords sit over their own letters. Only where two would touch, or one would leave the page, the letters move apart.
+function spread(box) {
+  const all = [...box.querySelectorAll('.s>.ch')]; for (const c of all) c.parentNode.style.paddingRight = '';
+  for (let pass = 0; pass < 4; pass++) { // moving one can bring a new pair together on the next row
+    const edge = box.getBoundingClientRect().right, at = all.map(c => { const r = c.parentNode.getBoundingClientRect(); return { x: r.left, y: r.top, w: c.scrollWidth + 7, own: r.width }; }), more = [];
+    at.forEach((a, i) => { const b = at[i + 1], gap = b && Math.abs(b.y - a.y) < 3 && b.x > a.x ? a.w - (b.x - a.x) : 0, out = a.x + a.w > edge + 1 ? a.w - a.own : 0; if (Math.max(gap, out) > 0.5) more.push([all[i].parentNode, Math.max(gap, out)]); });
+    if (!more.length) return; for (const [e, n] of more) e.style.paddingRight = (parseFloat(e.style.paddingRight) || 0) + n + 'px';
+  }
+}
+addEventListener('resize', () => { if (song) { spread($('sheet')); measure(); } });
+const strumChord = (c, up = 0) => { const d = describe(c); if (d) { wake(); strum(d.frets.flatMap((f, i) => f < 0 ? [] : [TUNING[i] + f + up])); } return d; };
+const front = build({ piece, spread, strumChord });
+$('ends').append(...tabs.map(t => make('a', { href: t.getAttribute('href'), textContent: t.textContent, onclick: t.onclick })));
+{ const b = $('clicks'), show = () => b.setAttribute('aria-checked', clicks()); show(); b.onclick = () => { clicks(!clicks()); show(); click(); }; }
+
+function run() { if (!frame && works && !home.hidden && !hidden && !document.hidden) { last = performance.now(); frame = requestAnimationFrame(tick); } }
+function tick(now) {
+  frame = 0; if (home.hidden || hidden || document.hidden) return;
+  const real = Math.min(0.25, (now - last) / 1000), dt = Math.min(0.05, real); // a slow device skips frames of a page change, it does not wait longer
+  // At rest the strings only drift, so half the frames are enough and the battery lasts longer.
+  if (seen > 0 || leave || dt > 0.028) {
+    last = now;
+    if (leave) { leave.t += leave.to === undefined ? dt : real; const p = Math.min(1, leave.t / (leave.to === undefined ? 1.2 : 0.55 + Math.abs(leave.to - leave.from) * 0.18)); if (leave.to === undefined) strings.open(Math.max(0, p - 0.52) ** 2 * 5, p); else strings.show(leave.from + (leave.to - leave.from) * p * p * (3 - 2 * p), scrollY); if (p >= 1) { const then = leave.then; leave = null; then(); return; } }
+    seen = strings.draw(dt, calm, document.activeElement === q) ? 1 : 0;
+  }
+  if (!calm || seen || leave) frame = requestAnimationFrame(tick);
+}
+function touch(x0, y0, x1, y1, sound) {
+  const speed = Math.min(1, Math.hypot(x1 - x0, y1 - y0) / 60);
+  let before = null; strings.crossed(x0, y0, x1, y1).forEach((hit, n) => {
+    strings.pull(hit.i, hit.s, hit.way * (sound ? 8 + speed * 22 : 5), sound ? 0.6 + speed * 0.4 : 0.35);
+    const note = NOTES[Math.min(NOTES.length - 1, Math.max(0, Math.floor(hit.x * NOTES.length)))]; // low on the left, like a piano
+    if (sound && note !== before) pluck(note, 0.35 + speed * 0.4, n * 0.012); before = note;
+  });
+  seen = 1; run();
+}
+const points = new Map();
+// Moving over the strings lights them silently. Pressing or touching plays them.
+home.addEventListener('pointerdown', e => { if (e.target !== canvas) return; $('q').blur(); wake(); points.set(e.pointerId, [e.clientX, e.clientY, true]); strings.reach(e.clientX, e.clientY, true); touch(e.clientX - 14, e.clientY, e.clientX + 14, e.clientY, true); });
+addEventListener('pointermove', e => {
+  if (home.hidden || leave) return; const p = points.get(e.pointerId), y = e.clientY;
+  if (e.pointerType === 'mouse' || p) { strings.reach(e.clientX, y, e.target === canvas); seen = 1; run(); }
+  if (p) touch(p[0], p[1], e.clientX, y, p[2]);
+  if (p || e.pointerType === 'mouse') points.set(e.pointerId, [e.clientX, y, p?.[2] ?? false]);
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType === 'mouse') { const p = points.get(e.pointerId); if (p) p[2] = false; } else { points.delete(e.pointerId); strings.reach(e.clientX, e.clientY, false); } });
+document.documentElement.addEventListener('pointerleave', () => strings.reach(0, 0, false));
+document.addEventListener('visibilitychange', run);
+addEventListener('resize', fit);
+
+/* ---------- search ---------- */
+const q = $('q'), results = $('results'); let picked = -1, far = { words: '', songs: [], state: '' }, asking = null;
+// Asks the real search once typing pauses. An older answer never replaces a newer one.
+function ask(ms) {
+  const words = q.value.trim(); if (words === far.words && far.state !== 'failed') return; clearTimeout(asking?.t); asking?.stop.abort(); asking = null; far = { words, songs: [], state: '' };
+  if (!ONE_TAP || words.length < 2) return; far.state = 'wait'; const mineNow = asking = { stop: new AbortController() };
+  asking.t = setTimeout(async () => {
+    try { const songs = await search(words, mineNow.stop.signal); if (asking === mineNow) far = { words, songs, state: '' }; } catch (e) { if (asking !== mineNow) return; console.warn('Search failed:', e); far = { words, songs: [], state: 'failed' }; }
+    if (asking === mineNow && !results.hidden) list();
+  }, ms);
+}
+function list() {
+  const typed = q.value.trim(), words = typed.toLowerCase(), found = [...[...mine(), ...SONGS].filter(s => (s.title + ' ' + s.by).toLowerCase().includes(words)), ...far.songs]; picked = words && found.length ? 0 : -1; $('openit').ariaLabel = words ? 'Open the chosen song' : `Open ${now.title}`;
+  const said = far.state === 'wait' ? 'Searching…' : far.state === 'failed' ? 'The search did not answer.' : typed.length > 1 && !found.length ? `Nothing here for “${typed}”.` : '';
+  results.replaceChildren(...found.map((s, i) => make('a', { href: '#' + s.id, className: 'hit' + (i === picked ? ' on' : '') }, make('b', { textContent: s.title }), make('span', { textContent: s.by + (s.votes ? `, ${s.rating} ★` : '') }))),
+    ...(said ? [make('p', { textContent: said, role: 'status' })] : []),
+    make('p', { className: 'more' }, ...(typed && far.state !== 'wait' && (!ONE_TAP || !far.songs.length) ? [make('a', { href: elsewhere(typed), target: '_blank', rel: 'noopener', textContent: 'Find it on Ultimate Guitar' })] : []), make('a', { href: '#write' + (typed ? '/' + encodeURIComponent(typed) : ''), textContent: 'Paste or write a song' })));
+  results.hidden = false;
+}
+q.addEventListener('focus', list);
+q.addEventListener('input', () => { ask(350); list(); });
+q.addEventListener('keydown', e => {
+  const links = [...results.querySelectorAll('.hit')];
+  if (e.key === 'Escape') { results.hidden = true; q.blur(); }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && links.length) { e.preventDefault(); picked = (picked + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length; links.forEach((l, i) => l.classList.toggle('on', i === picked)); }
+});
+$('find').addEventListener('submit', e => { e.preventDefault(); if (!q.value.trim()) { location.hash = now.id; return; } const l = results.querySelectorAll('.hit')[Math.max(0, picked)]; if (l) location.hash = l.hash; else { ask(0); list(); } });
+document.addEventListener('pointerdown', e => { if (!$('hero').contains(e.target)) results.hidden = true; });
+
+/* ---------- the search bar types songs you could play ---------- */
+let now = SONGS[0];
+const nap = ms => new Promise(r => setTimeout(r, ms));
+const playing = () => !home.hidden && scrollY < innerHeight / 2 && !document.hidden && !leave && document.activeElement !== q;
+// Counts only time in which nobody is using the page.
+async function wait(ms) { while (ms > 0 || !playing()) { const on = playing(); await nap(on ? Math.min(ms, 80) : 250); if (on) ms -= 80; } }
+async function type(put, from, to, ms) { let i = from.length; while (!to.startsWith(from.slice(0, i))) { put(from.slice(0, --i)); await wait(ms / 2); } while (i < to.length) { put(to.slice(0, ++i)); await wait(ms); } }
+async function perform() {
+  const put = t => { if (document.activeElement !== q) q.placeholder = t; };
+  for (let i = 0; ; i++) { const s = SONGS[i % SONGS.length]; await type(put, q.placeholder, s.title, 60); now = s; $('openit').ariaLabel = `Open ${s.title}`; await wait(4200); }
+}
+q.addEventListener('focus', () => { q.placeholder = 'Song or artist'; });
+q.addEventListener('blur', () => { q.placeholder = now.title; });
+
+/* ---------- song ---------- */
+let song = null, parts = [], set = null, tray = null, size = store.get('size') ?? (innerWidth <= 640 ? 20 : 26);
+const by = () => set.key - set.capo + song.capo; // a higher capo needs lower shapes for the same sound
+const sounds = up => keyAfter(song.key, (song.capo + up) % 12); // song.key is the key of the shapes as written
+const shapesIn = () => keyAfter(song.key, by());
+const name = ch => shift(ch, by(), shapesIn());
+const chordButton = ch => { const b = make('button', { type: 'button', className: 'ch', textContent: name(ch) }); b.dataset.c = ch; return b; };
+
+function render() {
+  $('used').replaceChildren(...chordsIn(parts).map(c => { const b = chordButton(c); b.className = 'pad'; return b; }));
+  $('sheet').replaceChildren(...parts.map(p => {
+    if (p.type === 'part') return make('h3', { textContent: p.name });
+    if (p.type === 'gap') return make('div', { className: 'gap' });
+    if (p.type === 'tab') return make('div', { className: 'tab', textContent: p.text, tabIndex: 0 });
+    if (p.type === 'chords') return make('p', { className: 'line chords' }, ...p.chords.map(chordButton));
+    return piece([p], name)[0];
+  }));
+  document.documentElement.style.setProperty('--size', size + 'px'); spread($('sheet')); measure();
+}
+const TOOLS = {
+  speed: { label: 'Speed', count: 10, value: () => set.speed - 1, put: v => { set.speed = v + 1; }, show: () => String(set.speed), note: () => 'How fast the words move' },
+  key: { label: 'Key', count: 12, round: true, value: () => set.key, put: v => { set.key = v; }, show: () => sounds(set.key), note: () => set.key ? `Original is ${sounds(0)}` : 'The original key' },
+  capo: { label: 'Capo', count: 12, value: () => set.capo, put: v => { set.capo = v; }, show: () => set.capo ? String(set.capo) : 'None', note: () => set.capo ? `Play ${shapesIn()} shapes, sounds in ${sounds(set.key)}` : 'No capo on the guitar' },
+};
+const dials = {};
+function bar() {
+  const go = make('button', { type: 'button', id: 'go', className: 'pad', onclick: () => scroll(!rolling) });
+  $('row').replaceChildren(go, ...Object.entries(TOOLS).map(([id, t]) => {
+    const k = dials[id] = knob({ label: t.label, count: t.count, round: t.round, value: t.value, read: t.show, tap: () => { tray = tray === id ? null : id; update(); }, change: v => { t.put(v); tray = id; store.set('song-' + song.id, set); if (id !== 'speed') { keepPlace(render); if (!$('shape').hidden) drawShape(shown); } update(); } });
+    return make('div', { className: 'dial', id: 't-' + id }, k, make('span', {}, make('strong'), id === 'speed' ? ' Speed' : ' ' + t.label));
+  })); update();
+}
+const step = by => { dials[tray].dispatchEvent(new KeyboardEvent('keydown', { key: by > 0 ? 'ArrowUp' : 'ArrowDown' })); $('say').textContent = `${TOOLS[tray].label} ${TOOLS[tray].show()}`; };
+$('tray').append(make('p'), ...[[-1, '−', 'Down'], [1, '+', 'Up']].map(([d, sign, word]) => make('button', { type: 'button', id: 'step' + d, className: 'pad', textContent: sign, ariaLabel: word, onclick: () => step(d) })));
+function update() {
+  for (const [id, t] of Object.entries(TOOLS)) $('t-' + id).querySelector('strong').textContent = t.show();
+  $('go').textContent = rolling ? 'Pause' : 'Scroll'; $('go').setAttribute('aria-pressed', rolling); document.body.classList.toggle('rolling', rolling);
+  $('tray').hidden = !tray; if (tray) $('tray').firstChild.textContent = TOOLS[tray].note(); document.body.classList.toggle('trayed', !!tray);
+}
+for (const [id, d] of [['smaller', -1], ['bigger', 1]]) $(id).onclick = () => { size = Math.min(40, Math.max(14, size + d)); store.set('size', size); keepPlace(render); $('say').textContent = `Text size ${size}`; };
+// Changing key or size redraws the sheet, so hold on to the line being read.
+function keepPlace(change) {
+  const all = () => [...$('sheet').children], i = all().findIndex(e => e.getBoundingClientRect().bottom > innerHeight * 0.3), top = all()[i]?.getBoundingClientRect().top;
+  change(); if (i >= 0 && scrollY > 0) scrollBy(0, all()[i].getBoundingClientRect().top - top); pos = scrollY;
+}
+
+/* scrolling, with the screen kept on */
+let rolling = false, pos = 0, rollLast = 0, lock = null;
+async function awake(on) { try { if (on && !lock) { lock = await navigator.wakeLock?.request('screen') ?? null; lock?.addEventListener('release', () => { lock = null; }); if (!song) awake(false); } else if (!on) { await lock?.release(); lock = null; } } catch { lock = null; } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && song) awake(true); });
+// The line being sung: the last one above a point two fifths down the screen.
+let marks = [], sung = null;
+function measure() { marks = [...$('sheet').querySelectorAll('.line')].map(e => [e.getBoundingClientRect().top + scrollY, e]); sung = null; }
+function follow() { const y = pos + innerHeight * 0.4; let i = marks.findIndex(m => m[0] > y); i = i < 0 ? marks.length - 1 : Math.max(0, i - 1); const e = marks[i]?.[1]; if (e !== sung) { sung?.classList.remove('now'); $('sheet').querySelector('.now')?.classList.remove('now'); e?.classList.add('now'); sung = e; } }
+function scroll(on) { if (rolling === on) return; rolling = on; pos = scrollY; rollLast = performance.now(); if (on) { tray = null; if (!wide.matches) hideShape(); measure(); follow(); requestAnimationFrame(roll); } update(); }
+function roll(now) {
+  if (!rolling) return;
+  if (Math.abs(scrollY - pos) > 3) pos = scrollY; // the reader moved the page: carry on from there
+  pos += (now - rollLast) / 1000 * (4 + set.speed * 5) * size / 20; rollLast = now; scrollTo({ top: pos, behavior: 'instant' }); follow();
+  if (pos >= document.documentElement.scrollHeight - innerHeight - 1) return scroll(false);
+  requestAnimationFrame(roll);
+}
+
+/* chord shapes */
+function piano(root, notes) {
+  const lit = new Set(); let prev = root - 1; for (const n of notes) { let m = n; while (m <= prev) m += 12; lit.add(m); prev = m; }
+  const white = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23], top = Math.max(...lit), n = top > 16 ? 14 : 10; let s = '';
+  const glow = 'fill="#c9ffd9" style="filter:drop-shadow(0 0 4px #0cff58)"';
+  white.slice(0, n).forEach((m, i) => { s += `<rect x="${i * 22 + 1}" y="1" width="20" height="72" rx="3" ${lit.has(m) ? glow : 'fill="#262928"'}/>`; });
+  white.slice(0, n - 1).forEach((m, i) => { if (white[i + 1] - m === 2) s += `<rect x="${i * 22 + 15.5}" y="1" width="13" height="44" rx="2" ${lit.has(m + 1) ? glow : 'fill="#050505"'}/>`; });
+  return `<svg class="keys" viewBox="0 0 ${n * 22} 74" stroke="none" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="stroke:none">${s}</svg>`;
+}
+let shown = null; const wide = matchMedia('(min-width:1100px)');
+const hear = () => strumChord(name(shown), set.capo);
+function drawShape(c) {
+  if (!c) return hideShape(); shown = c; const n = name(c), d = describe(n), box = $('shape'); if (!d) return hideShape();
+  box.innerHTML = fretboard(d.frets) + '<div class="what"><strong></strong><small></small><button type="button" class="hear pad">Hear it</button></div>' + piano(d.root, d.notes) + '<button type="button" class="x" aria-label="Close chord shape">×</button>';
+  box.querySelector('strong').textContent = n; box.querySelector('small').textContent = d.plain ? 'Easier version' : set.capo ? `Capo ${set.capo}` : ''; box.querySelector('small').hidden = !box.querySelector('small').textContent;
+  box.querySelector('.hear').onclick = hear; box.querySelector('.x').onclick = hideShape; box.hidden = false; return true;
+}
+function showShape(c, from) { for (const e of $('song').querySelectorAll('.lit')) e.classList.remove('lit'); again(from, 'lit'); if (drawShape(c)) { hear(); $('say').textContent = name(c); } }
+function hideShape() { $('shape').hidden = true; shown = null; }
+$('song').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) showShape(b.dataset.c, b); });
+
+/* clean view */
+let idle; const stir = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); };
+function pure(on) { document.body.classList.toggle('pure', on); $('unclean').hidden = !on; if (on) { stir(); if (!wide.matches) hideShape(); } }
+$('clean').onclick = () => pure(true); $('unclean').onclick = () => pure(false);
+for (const n of ['pointerdown', 'pointermove']) addEventListener(n, () => { if (document.body.classList.contains('pure')) stir(); });
+addEventListener('keydown', e => {
+  if (!song || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'Space' && !e.target.closest?.('button,a,input')) { e.preventDefault(); if (!e.repeat) scroll(!rolling); }
+  if (e.key === 'Escape') { if (document.body.classList.contains('pure')) pure(false); else if (!wide.matches && !$('shape').hidden) hideShape(); else location.hash = ''; }
+});
+
+/* ---------- moving between the two ---------- */
+const recall = () => { const s = store.get('last'), a = $('again'); a.hidden = !s?.title; if (s?.title) { a.href = '#' + s.id; a.textContent = `Carry on with ${s.title}`; } };
+function openSong(s) {
+  store.set('last', { id: s.id, title: s.title });
+  close(); $('edit').hidden = !s.id.startsWith('mine/'); $('edit').href = '#edit/' + s.id.slice(5); $('head').hidden = true; document.body.classList.remove('home'); song = s; parts = parse(s.text); set = { key: 0, capo: s.capo, speed: 3, ...store.get('song-' + s.id) }; tray = null;
+  $('title').textContent = $('small').textContent = s.title; $('by').textContent = s.by; home.hidden = true; home.classList.remove('leaving'); $('song').hidden = $('bar').hidden = false; scrollTo(0, 0); render(); bar(); if (wide.matches) drawShape(chordsIn(parts)[0]); strings.open(0, -1); $('song').focus({ preventScroll: true }); awake(true);
+}
+// A song from the search has to arrive first. The page says so, and says what to do when it does not.
+async function fetchSong(id) {
+  const here = location.hash, known = far.songs.find(s => s.id === id), say = (...kids) => { $('sheet').replaceChildren(make('p', { className: 'lead', role: 'status' }, ...kids)); };
+  close(); $('head').hidden = home.hidden = true; home.classList.remove('leaving'); document.body.classList.remove('home'); $('song').hidden = false; $('edit').hidden = true; $('title').textContent = $('small').textContent = known?.title ?? ''; $('by').textContent = known?.by ?? ''; $('used').replaceChildren(); say('Getting the song…'); strings.open(0, -1); scrollTo(0, 0);
+  try { const s = await load(id); if (location.hash === here) openSong(s); }
+  catch (e) { console.warn('Song did not load:', e); if (location.hash === here) say('This song did not load. ', make('button', { type: 'button', className: 'pad', textContent: 'Try again', onclick: () => fetchSong(id) }), make('a', { className: 'pad', href: '#write' + (known ? '/' + encodeURIComponent(known.title) : ''), textContent: 'Paste it instead' })); }
+}
+/* Guitar, Piano and Learn are built the first time they are opened, then only shown and hidden. */
+const NAMES = ['', 'piano', 'guitar', 'learn'], pages = {}, FILES = { piano: () => import('./piano.js'), guitar: () => import('./guitar.js'), learn: () => import('./learn.js'), write: () => import('./write.js') }; let open = null;
+async function openPage(n, what) {
+  close(); $('head').hidden = false; home.hidden = true; home.classList.remove('leaving'); document.body.classList.remove('home'); mark(Math.max(0, NAMES.indexOf(n))); open = n; let p = pages[n];
+  if (!p) { p = pages[n] = { box: make('main', { className: 'page', id: 'page-' + n, hidden: true }) }; $('pages').append(p.box); p.ready = FILES[n]().then(async m => { p.box.hidden = false; Object.assign(p, await m.mount(p.box)); }).catch(e => { console.error(e); p.box.replaceChildren(make('p', { className: 'lead', textContent: 'This page did not load. Check your connection and open it again.' })); p.box.hidden = open !== n; pages[n] = null; }); }
+  await p.ready; if (open !== n) { p.box.hidden = true; return; }
+  const was = p.box.hidden; p.box.hidden = false; if (was || !p.seen) again(p.box, 'come'); p.seen = true; scrollTo(0, 0); p.enter?.(what); p.open?.(what); const to = p.at?.[what] && $(p.at[what]); if (to && to.previousElementSibling?.matches('section')) scrollTo(0, to.offsetTop - 70);
+}
+function close() {
+  if (rolling) scroll(false); if (open) { const p = pages[open]; p?.leave?.(); if (p) p.box.hidden = true; open = null; }
+  song = null; tray = null; document.body.classList.remove('trayed'); awake(false); pure(false); hideShape(); $('song').hidden = $('bar').hidden = true; results.hidden = true;
+}
+const read = s => { try { return decodeURIComponent(s ?? ''); } catch { return s; } };
+function route(first) {
+  const id = location.hash.slice(1), [page, what] = id.split('/'), n = NAMES.indexOf(page), s = local(id), away = page === 'song' && what; leave = null;
+  if (page === 'write') return openPage('write', { words: read(what) }); if (page === 'edit') return openPage('write', { edit: 'mine/' + what });
+  const still = first || home.hidden || !works || calm;
+  if (s || away) { const go = () => s ? openSong(s) : fetchSong(id); if (still || scrollY > innerHeight * 0.4) return go(); if (away) load(id).catch(() => {}); q.blur(); results.hidden = true; home.classList.add('leaving'); leave = { t: 0, then: go }; return run(); }
+  if (n > 0) { if (open === page && pages[page]?.box) { scrollTo(0, 0); pages[page].enter?.(what); return; } if (still || hidden) return openPage(page, what); home.classList.add('leaving'); mark(n); FILES[page](); leave = { t: 0, from: 0, to: n, then: () => openPage(page, what) }; return run(); } // the net becomes the instrument, then the page opens
+  const from = NAMES.indexOf(open); close(); document.body.classList.add('home'); $('head').hidden = false; home.hidden = false; home.classList.remove('leaving'); q.value = ''; strings.open(0, -1); scrollTo(0, 0); mark(0); fit(); recall(); front.enter();
+  if (from > 0 && works && !calm) { leave = { t: 0, from, to: 0, then: () => move() }; run(); }
+}
+$('back').onclick = e => { e.preventDefault(); location.hash = ''; };
+addEventListener('hashchange', () => route(false));
+new IntersectionObserver(([e]) => $('song').classList.toggle('past', !e.isIntersecting), { rootMargin: '-60px 0px 0px' }).observe($('title'));
+addEventListener('resize', () => mark(Math.max(0, NAMES.indexOf(open))));
+await Promise.race([document.fonts.load('700 100px Instrument'), new Promise(r => setTimeout(r, 1500))]);
+route(true);
+q.placeholder = ''; if (calm) q.placeholder = now.title; else perform();
