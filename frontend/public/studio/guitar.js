@@ -37,8 +37,7 @@ export function mount(page) {
   let tuning = store.get('tuning') ?? 0, stop = null, deaf = 0, done = new Set(), last = -1, calmly = 0, run = 0;
   const open = () => TUNINGS[tuning][1], standard = () => tuning === 0;
   page.style.setProperty('--c', 'var(--pink)');
-  page.innerHTML = `<section class="opening" id="g-open"><div class="wires6">${'<i></i>'.repeat(6)}</div><h1>Everything your guitar needs.</h1><p class="lead">Tune it, find a chord, learn the neck, and play a progression.</p>
-      <div class="doors3"><a href="#guitar/tuner"><b>Tune up</b><span>The needle shows which way to turn</span></a><a href="#guitar/chords"><b>Find a chord</b><span>See where each finger goes</span></a><a href="#guitar/scales"><b>Learn the neck</b><span>Every note that fits a key</span></a><a href="#guitar/pedals"><b>Play a progression</b><span>Chords in a row, one step each</span></a></div></section>
+  page.innerHTML = `<section class="opening" id="g-open"><div class="wires6">${'<i></i>'.repeat(6)}</div><h1>Everything your guitar needs.</h1><p class="lead">Tune it, find a chord, learn the neck, and play a progression.</p></section>
     <section id="p-tuner"><h2>Get in tune.</h2>${how('Press Listen and allow the microphone.', 'Play one string.', 'Turn its peg until the needle stands straight.')}
     <div class="unit"><div class="glass tuner"><svg id="meter" viewBox="0 0 400 236" aria-hidden="true"></svg><b id="note">E</b><p id="advice"></p></div><div class="panel"></div></div></section>
     <section id="p-ways"><h2>Every way to play a chord.</h2>${how('Pick a note and a type of chord.', 'Put your fingers on the numbers.', 'Press Strum and compare.')}<div class="trio"><div class="left"></div><div class="mid"><div class="unit"><div class="glass"></div><div class="panel"></div></div></div><div class="right"></div></div></section>

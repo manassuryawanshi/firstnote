@@ -8,12 +8,12 @@ import { LEVELS } from './levels.js';
 
 const C = { amber: new T.Color(1, .42, .06), green: new T.Color(.02, .92, .16), pink: new T.Color(1, .07, .3), blue: new T.Color(.13, .34, 1) };
 const SONG = [0, 0, -24], PIANO = [92, 0, -62], GUITAR = [-84, 0, -112], STAIR = [14, 0, -196];
-export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, glide = x => { x = clamp(x); return x < .5 ? 8 * x ** 4 : 1 - (2 - 2 * x) ** 4 / 2; };
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, glide = x => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
 
 // Where the camera stands and looks at each stop. `side` is where the subject sits: -1 left, 1 right. `wide` is how much further back a phone stands.
 export const SHOTS = [
   { eye: [0, 7, 62], look: [0, 8, -20], side: 0, roll: 0 },
-  { eye: [-24, 5, 24], look: [1, 9, -24], side: 1.5, back: 1.75 },
+  { eye: [-25, 5, 28], look: [1, 9, -24], side: 1.75, back: 1.65 },
   { eye: [-22, 13.5, -17], look: [20, 9.4, -26], side: .35, roll: -.05 },
   { eye: [73, 19, -2], look: [94, 9, -63], side: -1.2, back: 1.3 },
   { eye: [116, 4.6, -47], look: [84, 6.2, -64], side: .5, roll: .04 },
@@ -25,8 +25,8 @@ export const SHOTS = [
 // One direction leads and the other follows, and a long way lifts the camera over the city.
 export function cameraAt(t, tall) {
   const i = clamp(Math.floor(t), 0, SHOTS.length - 2), f = clamp(t - i), pose = s => ({ eye: s.eye.map((v, k) => s.look[k] + (v - s.look[k]) * (tall ? s.back ?? 1.15 : 1)), look: s.look }), a = pose(SHOTS[i]), b = pose(SHOTS[i + 1]);
-  const lead = glide((f - .12) / .68), late = glide((f - .2) / .68), k = glide((f - .16) / .68), far = Math.hypot(b.eye[0] - a.eye[0], b.eye[2] - a.eye[2]), m = (p, q, x) => p + (q - p) * x, drift = f < .5 ? f : f - 1;
-  const eye = [m(a.eye[0], b.eye[0], i % 2 ? late : lead) + drift * 3, m(a.eye[1], b.eye[1], k) + Math.sin(Math.PI * k) * Math.max(0, far - 50) * .16, m(a.eye[2], b.eye[2], i % 2 ? lead : late)], look = a.look.map((v, n) => m(v, b.look[n], n === 1 ? k : late));
+  const lead = glide((f - .08) / .76), late = glide((f - .16) / .76), k = glide((f - .1) / .8), far = Math.hypot(b.eye[0] - a.eye[0], b.eye[2] - a.eye[2]), m = (p, q, x) => p + (q - p) * x, drift = f < .5 ? f : f - 1;
+  const eye = [m(a.eye[0], b.eye[0], i % 2 ? late : lead) + drift * 3, m(a.eye[1], b.eye[1], k) + Math.sin(Math.PI * k) * Math.max(0, far - 50) * .06, m(a.eye[2], b.eye[2], i % 2 ? lead : late)], look = a.look.map((v, n) => m(v, b.look[n], n === 1 ? k : late));
   return { eye, look, side: m(SHOTS[i].side, SHOTS[i + 1].side, k), roll: m(SHOTS[i].roll ?? 0, SHOTS[i + 1].roll ?? 0, k) + Math.sin(Math.PI * k) * clamp((a.eye[0] - b.eye[0]) * .0009, -.09, .09), k };
 }
 
@@ -99,7 +99,7 @@ export function world(canvas) {
   const tuning = t => { const u = t % 9, i = Math.floor(t / 9) % 6, from = [-44, 32, -26, 40, -36, 22][i], s = clamp((u - 1) / 4.500), want = from * (1 - smooth(s)) + (s > 0 && s < 1 ? Math.sin(t * 9) * 2.500 * (1 - s) : 0); const letter = 'EADGBE'[i]; if (note.text !== letter) say(note, letter); return want; };
 
   /* the course: eleven steps that climb out of the city */
-  const climb = place(STAIR), treads = LEVELS.map(([title], i) => { const g = new T.Group(); g.position.set(-22 + i * 4.5, 1 + i * 2.2, 9 - i * 2.7 + Math.sin(i * .9)); g.rotation.y = -.3; climb.add(g); add(block(9.6, .7, 5, .16), black(.25), 0, 0, 0, g); const edge = add(new T.BoxGeometry(9.6, .1, .1), glow(C.blue, .25), 0, .1, 2.54, g), n = words(String(i + 1), C.blue, .3, 1.9, -4.5, .62, 1.4, g, true), w = words(title, new T.Color(.72, .82, 1), .25, .8, 0, .62, 1.4, g, true); w.at[0] = -4.5 + n.wide + .2; say(w, title); if (w.wide + n.wide > 9) { w.size *= (8.800 - n.wide) / w.wide; say(w, title); } return { g, edge, n, w, v: 0 }; });
+  const climb = place(STAIR), tread = block(9.6, .7, 5, .16), treads = LEVELS.map(([title], i) => { const g = new T.Group(); g.position.set(-22 + i * 4.5, 1 + i * 2.2, 9 - i * 2.7 + Math.sin(i * .9)); g.rotation.y = -.3; climb.add(g); add(tread, black(.25), 0, 0, 0, g); const edge = add(new T.BoxGeometry(9.6, .1, .1), glow(C.blue, .25), 0, .1, 2.54, g), n = words(String(i + 1), C.blue, .3, 1.9, -4.5, .62, 1.4, g, true), w = words(title, new T.Color(.72, .82, 1), .25, .8, 0, .62, 1.4, g, true); w.at[0] = -4.5 + n.wide + .2; say(w, title); if (w.wide + n.wide > 9) { w.size *= (8.800 - n.wide) / w.wide; say(w, title); } return { g, edge, n, w, v: 0 }; });
   
   /* the string from the search bar: it leads the way from one place to the next */
   const path = new T.CatmullRomCurve3([[0, 3, 58], [-8, 1.2, 20], [-21, .8, -14], [0, .8, -19], [22, .8, -19], [46, 3, -26], [66, 1.2, -45], [92, .9, -48], [118, 1.200, -52], [126, 9, -76], [80, 13, -98], [10, 10, -92], [-38, 6, -104], [-84, 5, -104.5], [-132, 2, -106], [-128, 5, -140], [-70, 9, -166], [-24, 1.500, -172], [-8, 2, -180], [10, 9, -188], [28, 18, -198], [44, 27, -210], [40, 46, -226], [10, 80, -240]].map(p => new T.Vector3(...p)), false, 'centripetal'), head = { value: 0 };
@@ -116,26 +116,29 @@ export function world(canvas) {
   const last = pass('float n(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } void main(){ vec3 c=texture2D(a,u).rgb+texture2D(b,u).rgb*.3; c*=1.-.42*pow(length((u-.5)*vec2(1.1,1.)),2.)*1.6; c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545))*k+(n(u*913.)-.5)/160.*k,1.); }', { a: { value: null }, b: { value: null }, k: { value: 1 } });
   const shoot = (m, to, set) => { for (const q in set) m.uniforms[q].value = set[q]; quad.material = m; gl.setRenderTarget(to); gl.render(over, eyeless); };
 
-  let W = 0, H = 0, ratio = Math.min(devicePixelRatio, phone ? 1.750 : 1.500), slow = 0; const mouse = new T.Vector2(), ease = new T.Vector2(), ray = new T.Raycaster(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0), P = new T.Vector3(), step = new T.Vector2();
-  function fit(w = W, h = H) { W = w; H = h; gl.setPixelRatio(ratio); gl.setSize(w, h, false); const x = Math.round(w * ratio), y = Math.round(h * ratio); main.setSize(x, y); under.setSize(x >> 1, y >> 1); levels.forEach(([p, q], i) => { const a = Math.max(2, x >> i + 1), b = Math.max(2, y >> i + 1); p.setSize(a, b); q.setSize(a, b); }); floor.material.uniforms.uSize.value.set(x, y); cam.aspect = w / h; }
-  function draw(t, dt, shown = 1) { // t: which stop, 1.5 is halfway from the first to the second
-    const now = time.value += dt, tall = H > W, v = cameraAt(t, tall), near = n => Math.abs(t - n) < 1.4 || t > 7.2; const soft = 1 - Math.exp(-dt * 8), slowly = 1 - Math.exp(-dt * 2.500);
+  let W = 0, H = 0, most = Math.min(devicePixelRatio, phone ? 1.750 : 1.500), ratio = most, slow = 0, scale = 1; const mouse = new T.Vector2(), ease = new T.Vector2(), ray = new T.Raycaster(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0), P = new T.Vector3(), step = new T.Vector2();
+  function fit(w = W, h = H) { W = w; H = h; ratio = scale * Math.min(most, Math.sqrt((phone ? 1.1e6 : 2.4e6) / (w * h))); /* a big screen gets the same work as a small one */ gl.setPixelRatio(ratio); gl.setSize(w, h, false); const x = Math.round(w * ratio), y = Math.round(h * ratio); main.setSize(x, y); under.setSize(x >> 1, y >> 1); levels.forEach(([p, q], i) => { const a = Math.max(2, x >> i + 1), b = Math.max(2, y >> i + 1); p.setSize(a, b); q.setSize(a, b); }); floor.material.uniforms.uSize.value.set(x, y); cam.aspect = w / h; }
+  function draw(t, dt) { // t: which stop, 1.5 is halfway from the first to the second
+    const now = time.value += dt, tall = H > W, v = cameraAt(t, tall), near = n => Math.abs(t - n) < 1.4 || t > 7.2; wall.visible = t < 2.900 || t > 7.2; stage.visible = near(3.5); neck.visible = dial.visible = near(5.5); climb.visible = t > 5.900; const soft = 1 - Math.exp(-dt * 8), slowly = 1 - Math.exp(-dt * 2.500);
     hit.value.forEach((x, i) => { hit.value[i] = x * Math.exp(-dt * 1.900); });
     if (near(1.5)) { singing(now); for (const o of sung) { o.on *= Math.exp(-dt * .55); o.material.uniforms.uPower.value = .34 + o.on * 1.1; } for (const c of chords) { c.lit *= Math.exp(-dt * 1.500); c.material.uniforms.uPower.value = 1 + c.lit * 2.200; } }
     if (near(3.5)) { playing(now); for (const k of keys.values()) { k.on += (k.want - k.on) * (1 - Math.exp(-dt * (k.want ? 40 : 7))); k.k.rotation.x = k.on * .055; k.k.material.emissiveIntensity = k.on * (k.dark ? .9 : .8); } chordSign.pop *= Math.exp(-dt * 2); chordSign.material.uniforms.uPower.value = .6 + chordSign.pop * .8; }
     if (near(5.5)) { holding(now); plucked = plucked.filter(([s, at]) => now < at || (strings[s].amp.value = 1, false)); for (const s of strings) s.amp.value *= Math.exp(-dt * 1.700); for (const g of dots) g.position.lerp(g.to, 1 - Math.exp(-dt * 9)); name.pop *= Math.exp(-dt * 2); name.material.uniforms.uPower.value = (.5 + name.pop * .9) * (t > 7.2 ? 1 : smooth(1.900 - Math.abs(t - 5) * 2.500));
       const want = tuning(now); cents += (want - cents) * (1 - Math.exp(-dt * 14)); const ok = Math.abs(cents) < 3; good += (ok - good) * soft; swing.rotation.z = -cents / 50 * 1.1; tint.copy(C.pink).lerp(C.green, good); note.material.uniforms.uColor.value.copy(tint); note.material.uniforms.uPower.value = .9 + good * .5; for (const { l, c } of lamps) { const on = ok ? Math.abs(c) < 6 : cents < 0 ? c <= 0 && c >= cents : c >= 0 && c <= cents; l.material.color.copy(tint).multiplyScalar(on ? 2.2 : c === 0 ? .5 : .13); } }
     if (near(7)) treads.forEach((s, i) => { const u = (now * .9 - i * .45) % 9, on = u > 0 && u < 6 ? 1 : 0; s.v += (on - s.v) * soft; s.edge.material.color.copy(C.blue).multiplyScalar(.4 + s.v * 3); s.n.material.uniforms.uPower.value = .6 + s.v * 1.5; s.w.material.uniforms.uPower.value = .4 + s.v * .75; });
-    haze.value = scene.fog.density = .0085 - .0062 * smooth(t - 7.1); head.value += (clamp(.045 + t * .131) - head.value) * (dt ? slowly : 1);
+    haze.value = scene.fog.density = .0085 - .0066 * smooth((t - 6.95) * 1.6); head.value += (clamp(.045 + t * .131) - head.value) * (dt ? slowly : 1);
     ease.lerp(mouse, slowly); cam.fov = tall ? 46 : 34; cam.position.set(...v.eye); cam.up.set(Math.sin(v.roll), Math.cos(v.roll), 0); P.set(...v.look); cam.lookAt(P); cam.translateX(ease.x * 1.500); cam.translateY(ease.y * .7); cam.position.y = Math.max(1.4, cam.position.y); cam.lookAt(P);
     if (tall) cam.setViewOffset(W, H, 0, v.side ? H * .15 : t > 7 ? H * .1 : 0, W, H); else cam.setViewOffset(W, H, -v.side * W * .15, 0, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     ray.setFromCamera(mouse, cam); if (mouse.lengthSq() && ray.ray.intersectPlane(ground, P)) hand.value.lerp(P, hand.value.y < -9 ? 1 : soft); 
     // The city once upside down for the floor, then the right way up.
     floor.visible = false; root.scale.y = -1; gl.setRenderTarget(under); gl.render(scene, cam); root.scale.y = 1; floor.visible = true; gl.setRenderTarget(main); gl.render(scene, cam);
     let from = main.texture; for (const [p, q] of levels) { shoot(blur, p, { a: from, d: step.set(1 / p.width, 0) }); shoot(blur, q, { a: p.texture, d: step.set(0, 1 / q.height) }); from = q.texture; }
-    for (let i = levels.length - 1; i > 0; i--) { shoot(join, levels[i - 1][0], { a: levels[i - 1][1].texture, b: from, k: .9 }); from = levels[i - 1][0].texture; } shoot(last, null, { a: main.texture, b: from, k: shown });
-    if (dt > .026) slow += 1; else slow = Math.max(0, slow - .5); if (slow > 45 && ratio > .8) { ratio = Math.max(.75, ratio * .8); slow = 0; fit(); } // a slow device gets fewer dots, not fewer frames
+    for (let i = levels.length - 1; i > 0; i--) { shoot(join, levels[i - 1][0], { a: levels[i - 1][1].texture, b: from, k: .9 }); from = levels[i - 1][0].texture; } shoot(last, null, { a: main.texture, b: from, k: 1 });
+    if (dt > .026) slow += 1; else slow = Math.max(0, slow - .5); if (slow > 24 && scale > .7) { scale *= .85; slow = 0; fit(); } // a slow device gets fewer dots, not fewer frames
   }
   const where = p => { P.set(...p).project(cam); return [(P.x + 1) / 2 * W, (1 - P.y) / 2 * H]; };
-  return { fit, draw, where, places: [[0, 27, -24], [92, 30, -66], [-84, 3, -96], [-16, 0, -170]], point: (x, y) => mouse.set(x, y), get ratio() { return ratio; } };
+  // Everything is sent to the graphics card before the flight, so nothing stops for it on the way.
+  for (const by of [0, 3, 10, 5]) for (const c of chords) sign(shift(c.raw, by, keyAfter(song.key, by))); for (const c of [...WAY, ...ROW.map(([root, kind]) => ({ root, kind }))]) sign(label(c)); for (const s of 'EADGB1234') sign(s);
+  const ready = gl.compileAsync(scene, cam).catch(() => {}).then(() => { for (const s of cache.values()) gl.initTexture(s.map); const all = []; scene.traverse(o => { if (o.frustumCulled) { all.push(o); o.frustumCulled = false; } }); fit(W || 64, H || 64); gl.setRenderTarget(main); gl.render(scene, cam); all.forEach(o => { o.frustumCulled = true; }); });
+  return { fit, draw, ready, where, places: [[0, 27, -24], [92, 30, -66], [-84, 3, -96], [-16, 0, -170]], point: (x, y) => mouse.set(x, y), get ratio() { return ratio; }, info: gl.info };
 }

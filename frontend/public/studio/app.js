@@ -28,8 +28,8 @@ function fit() {
 /* the net belongs to the search bar: scrolling on hands over to the string */
 const tabs = [...document.querySelectorAll('nav a')], thumb = $('thumb');
 function move() {
-  if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(0, y); hidden = y > h; canvas.style.opacity = Math.max(0, 1.15 - y / h * 1.3);
-  $('hero').style.setProperty('--h', Math.max(0, 1 - y / h * 1.8)); seen = 1; run();
+  if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(0, y); hidden = y > h; canvas.style.opacity = Math.min(1, Math.max(0, 1.9 - y / h * 2.2)); document.body.classList.toggle('past', y > h * 0.36);
+  $('hero').style.setProperty('--h', Math.max(0, 1 - y / h * 2.7)); seen = 1; run();
 }
 addEventListener('scroll', move, { passive: true });
 // The highlight in the menu slides to the page that is open.

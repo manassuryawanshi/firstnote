@@ -162,7 +162,7 @@ export function draw(dt, still, focus) {
   if (wave < 0.4) {
     const fade = 1 - 2.5 * Math.max(0, wave), mid = [sky, ...rooms.map(r => r.y)];
     ({ at } = glow); gl.useProgram(glow.p); gl.uniform2f(at.uSize, W, H); gl.uniform4f(at.uBar, bar[0], bar[1] - slide, bar[2], bar[3]); gl.uniform3fv(at.uTint, tint);
-    for (const [n, v] of Object.entries({ uSky: lerp(mid[a], mid[b], m), uTall: 7, uHaze: fade, uT: t, uScale: scale, uPower: (0.62 + (focus ? 0.5 : 0)) * fade * Math.max(0, 1 - now * 2) })) gl.uniform1f(at[n], v);
+    for (const [n, v] of Object.entries({ uSky: lerp(mid[a], mid[b], m), uTall: 7, uHaze: fade, uT: t, uScale: scale, uPower: (0.62 + (focus ? 0.5 : 0)) * fade * Math.max(0, 1 - now * 2) * Math.max(0, 1 - slide / H * 2.8) })) gl.uniform1f(at[n], v);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   return busy;
