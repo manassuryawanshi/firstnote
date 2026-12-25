@@ -27,14 +27,14 @@ function fit() {
   move(); strings.draw(0, true); run();
 }
 /* the net belongs to the search bar: scrolling on hands over to the string */
-const tabs = [...document.querySelectorAll('nav a')], thumb = $('thumb');
+const tabs = [...document.querySelectorAll('nav a')];
 function move() {
   if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(y); hidden = y > h; canvas.style.opacity = Math.min(1, Math.max(0, 1.9 - y / h * 2.2)); document.body.classList.toggle('past', y > h * 0.36);
   const near = Math.max(0, 1 - y / h * 2.7); $('hero').style.setProperty('--h', near); $('flow').style.opacity = near; seen = 1; run();
 }
 addEventListener('scroll', move, { passive: true });
 // The highlight in the menu slides to the page that is open.
-function mark(i) { const a = tabs[i]; a.parentElement.style.setProperty('--k', `var(--${['amber', 'green', 'pink', 'blue'][i]})`); thumb.style.transform = `translateX(${a.offsetLeft}px)`; thumb.style.width = a.offsetWidth + 'px'; tabs.forEach((t, k) => k === i ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')); }
+function mark(i) { const a = tabs[i]; a.parentElement.style.setProperty('--k', `var(--${['amber', 'green', 'pink', 'blue'][i]})`); tabs.forEach((t, k) => k === i ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')); }
 for (const a of [tabs[0], document.querySelector('.brand')]) a.onclick = e => { e.preventDefault(); if (home.hidden) location.hash = ''; else scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); };
 
 /* lines of a song */
@@ -268,7 +268,7 @@ async function fetchSong(id) {
 const NAMES = ['', 'piano', 'guitar', 'learn'], pages = {}, FILES = { piano: () => import('./piano.js'), guitar: () => import('./guitar.js'), learn: () => import('./learn.js'), write: () => import('./write.js') }; let open = null;
 // The other pages are fetched while Home is being read, and mounted only when opened.
 const soon = () => [...Object.values(FILES), () => import('./sandbox.js')].forEach(f => f().catch(() => {})); setTimeout(() => window.requestIdleCallback ? requestIdleCallback(soon, { timeout: 1500 }) : soon(), 600);
-const light = flow($('flow'), page => { if (page === 'home') return [$('find')]; const box = pages[page]?.box; if (!box || box.hidden) return []; return page === 'piano' ? [pages.piano.outline, box.querySelector('.wideunit')].filter(Boolean) : [...box.querySelectorAll(page === 'guitar' ? '#p-tuner .unit,#p-ways .mid .unit,#p-neck .unit,#p-board .unit' : '.learnpage:not(.reading) label.deck')]; });
+const light = flow($('flow'), page => { if (page === 'home') return [$('find')]; const box = pages[page]?.box; if (!box || box.hidden) return []; return page === 'piano' ? [pages.piano.outline, box.querySelector('.wideunit')].filter(Boolean) : [...box.querySelectorAll(page === 'guitar' ? '#p-tuner .unit,#p-ways .mid .unit,#p-neck .unit,#p-board .unit' : '.learnpage:not(.reading) label.deck,.reading #chapter .unit')]; });
 function pour(page) { const c = $('flow'); if (page === 'home') canvas.after(c); else if (page) { $('pages').before(c); c.style.opacity = 1; } light(page); }
 async function openPage(n, what) {
   close(); $('head').hidden = false; home.hidden = true; home.classList.remove('leaving'); document.body.classList.remove('home'); mark(Math.max(0, NAMES.indexOf(n))); open = n; pour(n); let p = pages[n];
@@ -294,7 +294,6 @@ function route(first) {
 $('back').onclick = e => { e.preventDefault(); location.hash = ''; };
 addEventListener('hashchange', () => route(false));
 new IntersectionObserver(([e]) => $('song').classList.toggle('past', !e.isIntersecting), { rootMargin: '-60px 0px 0px' }).observe($('title'));
-addEventListener('resize', () => mark(Math.max(0, NAMES.indexOf(open))));
 await Promise.race([document.fonts.load('700 100px Instrument'), new Promise(r => setTimeout(r, 1500))]);
 route(true);
 q.placeholder = ''; if (calm) q.placeholder = now.title; else perform();

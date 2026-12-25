@@ -169,7 +169,7 @@ addEventListener('keydown', e => {
   if (!box || box.hidden || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.target.closest?.('input')) return;
   if (e.code === 'Space' && !e.target.closest?.('button,a,[tabindex]')) { e.preventDefault(); togglePlay(); return; }
   const n = TYPING.indexOf(e.code), key = n + plan.mid - plan.lo;
-  if (n >= 0 && key < count() && !typed.has(e.code)) typed.set(e.code, noteOn(key, 0.6, undefined, true));
+  if (n >= 0 && key < count() && !typed.has(e.code)) { typed.set(e.code, noteOn(key, 0.6, undefined, true)); if ($('typeit')) { $('typeit').classList.add('done'); store.set('typed', 1); } }
 });
 const lift = code => { const v = typed.get(code); if (v) { noteOff(v); typed.delete(code); } };
 addEventListener('keyup', e => lift(e.code));
@@ -223,7 +223,7 @@ let tape = null, taped = 0, heard = () => {}, rest = () => {}; // rest: when the
 export async function mount(page) {
   box = page; page.style.setProperty('--c', 'var(--green)');
   page.innerHTML = `<section id="p-piano"><h1>Everything your piano can say.</h1>${how('Pick a note, and a chord or a scale.', 'Press the lit keys. Numbers are fingers.', 'Or just play. Every chord gets its name.')}
-      <div class="bench"><div class="left"></div><div class="stagebox"><canvas id="c" aria-hidden="true"></canvas><div id="zone" aria-label="Piano keys. Play with a mouse, by touch, or with the computer keys A to K."></div><p id="about"><b id="notes"></b><span id="mood"></span></p><div id="deck"></div><div id="tags" aria-hidden="true"></div></div><div class="right"></div></div>
+      <div class="bench"><div class="left"></div><div class="stagebox"><canvas id="c" aria-hidden="true"></canvas><div id="zone" aria-label="Piano keys. Play with a mouse, by touch, or with the computer keys A to K."></div><p id="about"><b id="notes"></b><span id="mood"></span></p><div id="deck"></div><div id="tags" aria-hidden="true"></div>${store.get('typed') ? '' : `<p id="typeit">Your keyboard plays this piano <span aria-hidden="true">${[...'ASDFGHJK'].map(k => `<kbd>${k}</kbd>`).join('')}</span></p>`}</div><div class="right"></div></div>
       <div class="unit played"><div class="heard"></div></div></section>
     <section id="p-sandbox"><h2>Build a progression.</h2>${how('Choose any chord.', 'Press the plus on the board to put it there.', 'Press Play to hear them in order.')}</section>`;
   const stage = page.querySelector('.stagebox'), left = page.querySelector('.left'), side = page.querySelector('.right'), strip = page.querySelector('.played'); canvas = $('c'); deck = $('deck'); zone = $('zone');

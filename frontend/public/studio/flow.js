@@ -50,7 +50,7 @@ export function flow(canvas, panels) {
     slow = dt > 0.026 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 20 && scale > 0.4) { scale *= 0.7; slow = 0; W = 0; } // a slow device gets fewer dots, not fewer frames
     // 60 pictures a second are enough on a fast screen
     if (W !== canvas.clientWidth || H !== canvas.clientHeight) size();
-    const list = panels(page), here = now && shape(now); let next = now && fits(here) ? now : null;
+    const list = panels(page), here = now && shape(now); let next = list.includes(now) && fits(here) ? now : null;
     if (!next) next = list.find(e => fits(shape(e))) ?? null;
     if (next !== now) { power = calm ? 0 : power - dt * 5; if (power <= 0 || !here) { now = next; side = SIDES[(list.indexOf(next) + (page === 'learn')) % 4] ?? side; age = calm ? 9 : 0; power = calm ? 1 : 0; } } else if (now) power = calm ? 1 : Math.min(1, power + dt * 4);
     const s = now && shape(now); t += dt; age += dt;
