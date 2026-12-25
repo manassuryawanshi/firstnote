@@ -1,4 +1,4 @@
-// Light that falls like a liquid, lands on a panel and runs round its edges. One canvas behind the pages, one panel at a time.
+// Light that falls like a liquid, lands on a panel and runs round its edges. One canvas, one panel at a time: behind the pages, and on Home over the net but under the words.
 import { calm } from './kit.js';
 const VERT = `#version 300 es
 const vec2 P[3]=vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.)); void main(){ gl_Position=vec4(P[gl_VertexID],0.,1.); }`;
@@ -31,20 +31,22 @@ void main(){
     vec2 g=vec2(p.x-uLand,p.y-top); L+=exp(-dot(g,g)/9000.)*.3*smoothstep(.5,.8,uAge); // mist where it lands
   } else { L=0.; hot=0.; }
   vec3 k=uTint*L+mix(uTint,vec3(1.),.6)*min(1.1,hot); float grain=(h1(gl_FragCoord.xy)-.5)/200.;
-  o=vec4(vec3(.012)+(k*uPower)+grain,1.); }`;
-const TINT = { piano: [0.05, 1, 0.3], guitar: [1, 0.09, 0.36], learn: [0.16, 0.4, 1] };
+  o=vec4(k*uPower+grain,1.); }`;
+const TINT = { home: [1, 0.42, 0.05], piano: [0.05, 1, 0.3], guitar: [1, 0.09, 0.36], learn: [0.16, 0.4, 1] };
 // `panels` gives the elements of the open page that light may fall on, or a shape: [x, y, half width, half height, roundness, slant].
 export function flow(canvas, panels) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false }); if (!gl) return () => {};
   const p = gl.createProgram(); for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('flow: ' + gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
   gl.linkProgram(p); gl.useProgram(p); gl.bindVertexArray(gl.createVertexArray()); const at = Object.fromEntries(['uSize', 'uBox', 'uT', 'uAge', 'uPower', 'uScale', 'uRound', 'uSlant', 'uLand', 'uTint'].map(n => [n, gl.getUniformLocation(p, n)]));
-  let page = null, now = null, age = 0, power = 0, t = 0, frame = 0, last = 0, mouse = null, lean = 0, W = 0, H = 0, odd = false;
+  let page = null, now = null, age = 0, power = 0, t = 0, frame = 0, last = 0, mouse = null, lean = 0, W = 0, H = 0, odd = false, scale = 1, slow = 0;
   const shape = e => { if (typeof e === 'function') return e(); const r = e.getBoundingClientRect(); return r.width ? [r.x + r.width / 2, r.y + r.height / 2, r.width / 2, r.height / 2, Math.min(r.height / 2, parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0), 1] : null; };
   const top = s => s && s[1] - s[3], fits = s => s && top(s) > 70 && top(s) < H * 0.94;
-  function size() { W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H); } // one dot per pixel is enough for something this soft
+  function size() { W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale); gl.viewport(0, 0, canvas.width, canvas.height); } // one dot per pixel is enough for something this soft
   function tick(ms) {
     frame = 0; if (!page || document.hidden) return; const dt = Math.min(0.25, (ms - last) / 1000);
-    if ((odd = !odd) && dt < 0.012) return run(); last = ms; // 60 pictures a second are enough on a fast screen
+    if ((odd = !odd) && dt < 0.012) return run(); last = ms;
+    slow = dt > 0.026 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 20 && scale > 0.4) { scale *= 0.7; slow = 0; W = 0; } // a slow device gets fewer dots, not fewer frames
+    // 60 pictures a second are enough on a fast screen
     if (W !== canvas.clientWidth || H !== canvas.clientHeight) size();
     const list = panels(page), here = now && shape(now); let next = now && fits(here) ? now : null;
     if (!next) next = list.find(e => fits(shape(e))) ?? null;
@@ -52,9 +54,10 @@ export function flow(canvas, panels) {
     const s = now && shape(now); t += dt; age += dt;
     if (s) {
       const rest = s[0] + s[2] * 0.8, want = mouse === null ? 0 : (Math.max(s[0] - s[2] * 0.9, Math.min(s[0] + s[2] * 0.9, mouse)) - rest) * 0.3; lean += (want - lean) * (1 - Math.exp(-dt * 2.5));
-      gl.uniform2f(at.uSize, W, H); gl.uniform4f(at.uBox, s[0], s[1], s[2], s[3]); gl.uniform1f(at.uRound, s[4]); gl.uniform1f(at.uSlant, s[5]); gl.uniform1f(at.uLand, rest + lean); gl.uniform1f(at.uT, calm ? 4 : t); gl.uniform1f(at.uAge, age); gl.uniform1f(at.uPower, Math.max(0, power)); gl.uniform1f(at.uScale, 1); gl.uniform3fv(at.uTint, TINT[page]);
+      gl.uniform2f(at.uSize, W, H); gl.uniform4f(at.uBox, s[0], s[1], s[2], s[3]); gl.uniform1f(at.uRound, s[4]); gl.uniform1f(at.uSlant, s[5]); gl.uniform1f(at.uLand, rest + lean); gl.uniform1f(at.uT, calm ? 4 : t); gl.uniform1f(at.uAge, age); gl.uniform1f(at.uPower, Math.max(0, power)); gl.uniform1f(at.uScale, scale); gl.uniform3fv(at.uTint, TINT[page]);
+      gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); const end = Math.max(0, (H - s[1] - s[3] - 130) * scale); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, end, canvas.width, canvas.height); // below the panel there is nothing to work out
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-    } else { gl.clearColor(0.012, 0.012, 0.012, 1); gl.clear(gl.COLOR_BUFFER_BIT); if (!next) return; } // nothing to light: sleep until the page moves
+    } else { gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); if (!next) return; } // nothing to light: sleep until the page moves
     if (!calm) run();
   }
   function run() { if (!frame && page && !document.hidden) { if (performance.now() - last > 400) last = performance.now() - 16; frame = requestAnimationFrame(tick); } }

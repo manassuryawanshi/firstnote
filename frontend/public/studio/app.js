@@ -30,7 +30,7 @@ function fit() {
 const tabs = [...document.querySelectorAll('nav a')], thumb = $('thumb');
 function move() {
   if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(y); hidden = y > h; canvas.style.opacity = Math.min(1, Math.max(0, 1.9 - y / h * 2.2)); document.body.classList.toggle('past', y > h * 0.36);
-  $('hero').style.setProperty('--h', Math.max(0, 1 - y / h * 2.7)); seen = 1; run();
+  const near = Math.max(0, 1 - y / h * 2.7); $('hero').style.setProperty('--h', near); $('flow').style.opacity = near; seen = 1; run();
 }
 addEventListener('scroll', move, { passive: true });
 // The highlight in the menu slides to the page that is open.
@@ -268,7 +268,8 @@ async function fetchSong(id) {
 const NAMES = ['', 'piano', 'guitar', 'learn'], pages = {}, FILES = { piano: () => import('./piano.js'), guitar: () => import('./guitar.js'), learn: () => import('./learn.js'), write: () => import('./write.js') }; let open = null;
 // The other pages are fetched while Home is being read, and mounted only when opened.
 const soon = () => [...Object.values(FILES), () => import('./sandbox.js')].forEach(f => f().catch(() => {})); setTimeout(() => window.requestIdleCallback ? requestIdleCallback(soon, { timeout: 1500 }) : soon(), 600);
-const pour = flow($('flow'), page => { const box = pages[page]?.box; if (!box || box.hidden) return []; return page === 'piano' ? [pages.piano.outline, box.querySelector('.wideunit')].filter(Boolean) : [...box.querySelectorAll(page === 'guitar' ? '#p-tuner .unit,#p-board .unit' : '.learnpage:not(.reading) label.deck')]; });
+const light = flow($('flow'), page => { if (page === 'home') return [$('find')]; const box = pages[page]?.box; if (!box || box.hidden) return []; return page === 'piano' ? [pages.piano.outline, box.querySelector('.wideunit')].filter(Boolean) : [...box.querySelectorAll(page === 'guitar' ? '#p-tuner .unit,#p-ways .mid .unit,#p-neck .unit,#p-board .unit' : '.learnpage:not(.reading) label.deck')]; });
+function pour(page) { const c = $('flow'); if (page === 'home') canvas.after(c); else if (page) { $('pages').before(c); c.style.opacity = 1; } light(page); }
 async function openPage(n, what) {
   close(); $('head').hidden = false; home.hidden = true; home.classList.remove('leaving'); document.body.classList.remove('home'); mark(Math.max(0, NAMES.indexOf(n))); open = n; pour(n); let p = pages[n];
   if (!p) { p = pages[n] = { box: make('main', { className: 'page', id: 'page-' + n, hidden: true }) }; $('pages').append(p.box); p.ready = FILES[n]().then(async m => { p.box.hidden = false; Object.assign(p, await m.mount(p.box)); }).catch(e => { console.error(e); p.box.replaceChildren(make('p', { className: 'lead', textContent: 'This page did not load. Check your connection and open it again.' })); p.box.hidden = open !== n; pages[n] = null; }); }
@@ -286,9 +287,9 @@ function route(first) {
   const id = location.hash.slice(1), [page, what] = id.split('/'), n = NAMES.indexOf(page), s = local(id), away = page === 'song' && what; leave = null;
   if (page === 'write') return openPage('write', { words: read(what) }); if (page === 'edit') return openPage('write', { edit: 'mine/' + what });
   const still = first || home.hidden || !works || calm;
-  if (s || away) { const go = () => s ? openSong(s) : fetchSong(id); if (still || scrollY > innerHeight * 0.4) return go(); if (away) load(id).catch(() => {}); q.blur(); results.hidden = true; home.classList.add('leaving'); leave = { t: 0, then: go }; return run(); }
+  if (s || away) { pour(null); const go = () => s ? openSong(s) : fetchSong(id); if (still || scrollY > innerHeight * 0.4) return go(); if (away) load(id).catch(() => {}); q.blur(); results.hidden = true; home.classList.add('leaving'); leave = { t: 0, then: go }; return run(); }
   if (n > 0) { if (open === page && pages[page]?.box) { results.hidden = true; return pages[page].ready.then(() => { if (open === page) place(pages[page], what); }); } return openPage(page, what); }
-  close(); document.body.classList.add('home'); $('head').hidden = false; home.hidden = false; home.classList.remove('leaving'); q.value = ''; strings.open(0, -1); scrollTo(0, 0); mark(0); fit(); recall(); front.enter();
+  close(); document.body.classList.add('home'); $('head').hidden = false; home.hidden = false; home.classList.remove('leaving'); q.value = ''; strings.open(0, -1); scrollTo(0, 0); mark(0); fit(); recall(); front.enter(); pour('home');
 }
 $('back').onclick = e => { e.preventDefault(); location.hash = ''; };
 addEventListener('hashchange', () => route(false));
