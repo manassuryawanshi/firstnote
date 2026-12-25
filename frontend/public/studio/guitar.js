@@ -10,6 +10,7 @@ import { INSIGHT } from './facts.js';
 import { cents, nearest, listen } from './tuner.js';
 export { TUNINGS };
 import { chain } from './chain.js';
+import { wish } from './look.js';
 
 const hertz = m => 440 * 2 ** ((m - 69) / 12), SEMI = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], say = t => { $('say').textContent = t; };
 const FRETS = 15;
@@ -116,5 +117,5 @@ export function mount(page) {
         tools: [small('‹', 'Move left', () => { editing = -1; ch.change(s => { const r = s.rows[s.row];[r[i - 1], r[i]] = [r[i], r[i - 1]]; }); }, !i), small('×', 'Take this pedal off', () => { editing = -1; ch.change(s => s.rows[s.row].splice(i, 1)); }), small('›', 'Move right', () => { editing = -1; ch.change(s => { const r = s.rows[s.row];[r[i + 1], r[i]] = [r[i], r[i + 1]]; }); }, i === ch.row.length - 1)] })),
         make('button', { type: 'button', className: 'add soft', onclick: () => { ch.change(s => s.rows[s.row].push({ ...(ch.row.at(-1) ?? { root: 0, kind: '' }) })); editing = ch.row.length - 1; ch.start(); } }, make('b', { textContent: '+' }), ch.row.length ? 'Add a pedal' : 'Add your first pedal')); } });
   page.querySelector('#p-board .chain').append(ch.panel, ch.moods); page.querySelector('.adding').append(ch.top); ch.start();
-  return { enter() {}, leave() { if (stop) ear.click(); ch.stop(); clearTimeout(run); }, at: { tuner: 'p-tuner', fretboard: 'p-ways', chords: 'p-ways', scales: 'p-neck', pedals: 'p-board' } };
+  return { enter(what) { const w = wish(what); if (!w) return; if (w.scale === undefined) { Object.assign(c, w); chord(); } else { Object.assign(n, w); page.querySelectorAll('#p-neck .panel>*').forEach(e => e.show?.()); neck(); } }, leave() { if (stop) ear.click(); ch.stop(); clearTimeout(run); }, at: { tuner: 'p-tuner', fretboard: 'p-ways', chords: 'p-ways', chord: 'p-ways', scales: 'p-neck', scale: 'p-neck', pedals: 'p-board' } };
 }

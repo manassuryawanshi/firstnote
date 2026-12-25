@@ -77,6 +77,7 @@ h1{margin:0;padding-bottom:.08em;font:700 clamp(40px,min(7vw,12.5vh),108px)/1.02
 #results{position:absolute;z-index:2;left:50%;width:min(660px,100%);transform:translateX(-50%);top:calc(100% + 12px);text-align:left;padding:8px;border-radius:26px;background:#0f100f;box-shadow:0 0 0 1px var(--edge),0 24px 60px #000}
 #results a{display:flex;justify-content:space-between;align-items:baseline;gap:16px;min-height:48px;padding:12px 20px;border-radius:18px;text-decoration:none;color:var(--white);font-weight:600}
 #results a:hover,#results a.on{background:#1d1f1e}
+#results .in b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:12px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:.12em}
 #results a span{color:var(--soft);font-weight:400;font-size:15px;text-align:right}
 #results p{margin:0;padding:10px 20px;color:var(--soft);font-size:15px}
 
@@ -178,14 +179,14 @@ body.pure.idle #unclean:not(:focus-visible){opacity:0}
 .spots a{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 20px;white-space:nowrap}.spots a::after{content:"";order:-1;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 7px var(--c),0 0 18px var(--c)}
 .flat #world{display:none}.flat .shot{height:auto;padding:110px 0;background:radial-gradient(60% 80% at 50% 50%,color-mix(in srgb,var(--c) 20%,#030303),#030303)}.flat .copy{position:static;opacity:1;translate:0;padding-block:0}.flat .copy a{pointer-events:auto}.flat .spots a{position:static;margin:0 10px 12px 0}
 .note.solid,footer.solid{background:var(--black)}.note.solid::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:26vh;background:linear-gradient(#03030300,var(--black));pointer-events:none}
-.note.solid{display:grid;grid-template-columns:min(48vw,88svh,820px) minmax(0,1fr);align-items:center;gap:clamp(24px,3vw,56px);min-height:100svh;padding-block:40px;padding-inline:max(0px,50vw - 760px) max(clamp(20px,5vw,72px),50vw - 640px);text-align:left}
-.note canvas{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}.note>div:last-child{position:relative;z-index:2}
-/* The photo has no frame: the stage melts into the page, and one light follows the pointer. */
-@property --sx{syntax:"<length-percentage>";inherits:true;initial-value:50%}@property --sy{syntax:"<length-percentage>";inherits:true;initial-value:52%}
-.pic{position:relative;transition:--sx .35s ease-out,--sy .35s ease-out;mask:linear-gradient(90deg,#0000,#000 14%,#000 80%,#0000),linear-gradient(#0000,#000 9%,#000 80%,#0000);mask-composite:intersect}
-.pic img{display:block;width:100%;height:auto}.pic::after{content:"";position:absolute;inset:0;background:radial-gradient(52% 44% at var(--sx) var(--sy),#0000 25%,#0303038c)}
-.note.dark .pic{opacity:.06}.note.live .pic{animation:lights 1.2s linear}@keyframes lights{0%{opacity:.06}12%{opacity:.75}20%{opacity:.12}48%{opacity:.12}56%{opacity:.95}64%{opacity:.6}100%{opacity:1}}
-.gap{height:112px;margin:4px 0 14px}.links{display:flex;flex-wrap:wrap;align-items:center}.strum{padding:0 22px;margin-left:4px}
+.note.solid{display:grid;grid-template-columns:auto minmax(0,30em);align-items:center;justify-content:center;gap:clamp(40px,6vw,104px);min-height:100svh;padding:112px clamp(20px,5vw,72px) 56px;text-align:left}
+.note>div{position:relative;z-index:1}
+/* The photo is a panel like the others: the light lands on its edge, runs round it and spreads over the picture. */
+@property --lit{syntax:"<percentage>";inherits:true;initial-value:0%}
+.pic{height:min(74svh,760px);aspect-ratio:4/5;border-radius:26px;overflow:hidden;background:#0d0f0e;transition:--lit 1.9s .45s cubic-bezier(.3,.1,.2,1)}.pic.on{--lit:190%}
+.pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.pic::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 10% 0,#ff8a1f2e,#0000 55%),radial-gradient(circle at 10% 0,#0000 calc(var(--lit) - 45%),#030303a8 var(--lit));box-shadow:inset 0 0 0 1px #ffffff1a,inset 0 -90px 90px -50px #030303}
+.links{display:flex;flex-wrap:wrap;align-items:center;margin-top:30px!important}
 .note h2{margin:0 0 28px;font-size:clamp(34px,4vw,56px)}
 .note p{margin:0 0 1em;max-width:32em;color:#c3c8c4;font-size:clamp(17px,1.4vw,19px);line-height:1.5}
 .note p:nth-last-of-type(2){color:var(--white);font-weight:600}
@@ -452,7 +453,7 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
   .copy,.right .copy{padding:0 20px calc(108px + var(--b));justify-content:flex-end;gap:12px}.copy h2,.all .copy h2{max-width:none;font-size:clamp(34px,10.4vw,56px)}.copy p{max-width:none;font-size:17px;line-height:1.38}.all .copy{justify-content:flex-end}.spots{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}.spots a{position:static;translate:0!important}.shot{height:150svh}
   
   .solid{padding-block:96px}
-  .note.solid{grid-template-columns:minmax(0,1fr);gap:0;min-height:0;padding:0 0 60px}.note>div:last-child{padding-inline:20px;margin-top:-40px}.pic{mask:linear-gradient(#0000,#000 9%,#000 76%,#0000)}.pic::after{background:none}.gap{height:104px}.strum{margin:8px 0 0}
+  .note.solid{grid-template-columns:minmax(0,1fr);gap:34px;min-height:0;padding:150px 20px 60px}.pic{height:auto;width:100%}
   footer.solid{display:block;padding-bottom:calc(110px + var(--b))}#ends button,footer a{margin-right:20px}
   #bar{padding:10px 10px 12px;--d:52px}#row{gap:4px}.dial{flex:1;flex-direction:column;gap:7px;text-align:center}.dial strong{display:inline;font-size:16px}.dial span{white-space:nowrap}#go{height:74px;width:92px}
   #shape{gap:14px;padding:14px;bottom:calc(128px + var(--b))}#shape .fret{width:92px}#shape .what{flex:none;min-width:86px}#shape .keys{height:78px;margin-right:10px}body.trayed #shape{bottom:calc(194px + var(--b))}

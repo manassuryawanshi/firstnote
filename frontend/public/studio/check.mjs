@@ -1,3 +1,4 @@
+import { look, wish } from './look.js';
 import assert from 'node:assert/strict';
 import { parse, shift, keyAfter, describe, chordsIn, SONGS, TUNING } from './songs.js';
 const plain = p => p.words.map(w => w.map(s => (s.chord ? `<${s.chord}>` : '') + s.text).join('')).join(' ');
@@ -57,4 +58,9 @@ assert.equal(tag('G   F#m7b5/E  | Asus2 N.C.\nA big day'), '[ch]G[/ch]   [ch]F#m
 assert.equal(guess(['Am', 'F', 'C', 'G']), 'Am'); assert.equal(guess(['D', 'A', 'Bm', 'G']), 'D'); assert.equal(guess([]), 'C'); assert.equal(guess(['N.C.']), 'C');
 const sheet = { song_name: 'A &amp; B', artist_name: 'X', content: '[ch]Em[/ch] [ch]G[/ch] [ch]D[/ch]\nit&#039;s', capo: 2 };
 for (const tonality of ['Em', 'F#m', 'nonsense', null]) assert.equal(fromSheet('song/x', { ...sheet, tonality }).key, 'Em', tonality); assert.equal(fromSheet('song/x', sheet).title, 'A & B'); assert(fromSheet('song/x', sheet).text.endsWith("it's"));
+// The search on Home: chords, scales, tools and chapters.
+{ const L = [{ id: 'x1', title: 'Find the beat', module: 'Rhythm', topics: ['Tempo'], html: '<p>Clap a syncopated line.</p>', part: 1 }], first = t => look(t, L).top[0]?.id;
+  for (const [t, id] of [['Am', 'piano/chord-9-m'], ['c#m7', 'piano/chord-1-m7'], ['F sharp minor chord', 'piano/chord-6-m'], ['B flat major 7', 'piano/chord-10-maj7'], ['Bb', 'piano/chord-10-'], ['CM7', 'piano/chord-0-maj7'], ['a minor scale', 'piano/scale-9-1'], ['E blues', 'piano/scale-4-4'], ['tuner', 'guitar/tuner'], ['rhythm', 'learn/x1'], ['tempo', 'learn/x1']]) assert.equal(first(t), id, t);
+  for (const t of ['Let it be', 'Amazing grace', 'blackbird', 'Demons', 'Easy on me', '', '   ']) assert.equal(first(t), undefined, t); assert.equal(look('syncopated', L).end[0].id, 'learn/x1');
+  assert.deepEqual(wish('chord-9-m'), { root: 9, kind: 'm' }); assert.deepEqual(wish('scale-4-4'), { root: 4, scale: 4 }); assert.equal(wish('chord-9-zz'), null); assert.equal(wish('m11-c1'), null); }
 { const text = 'Capo: 3rd fret\n\nG    C\nmy own', s = save({ title: ' Mine ', by: '', text }); assert.equal(s.capo, 3); assert.equal(s.key, 'G'); assert.equal(untag(saved(s.id).text), text); }

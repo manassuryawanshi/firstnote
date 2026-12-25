@@ -1,6 +1,7 @@
 // The Piano page: the instrument in 3D, facts about the chosen chord, and a sandbox for progressions.
 import { $, make, pad, store, notes, list, choice, how } from './kit.js';
 import * as gear from './stage.js';
+import { wish } from './look.js';
 import * as sound from './sound.js';
 import { TYPES, noteName, chordName, spell, family, voice, detect } from './chordbook.js';
 import * as theory from './theory.js';
@@ -263,7 +264,7 @@ export async function mount(page) {
   function update() { quiet(); [mode, roots, types, scales].forEach(e => e.show()); facts(); keep(); right = false; page.classList.remove('right-one'); if (plan) { wallText(); refresh(); tagKeys(); go(); } }
   update();
 
-  sound.load(); const back2 = { enter(what) { const m = { chords: 0, scales: 1 }[what]; if (m !== undefined && m !== state.mode) { state.mode = m; update(); } if (plan) { layout(); wallText(); } box2.enter(); }, leave() { quiet(); if (tape) rec.click(); if (plan) silence(); box2.leave(); }, at: { sandbox: 'p-sandbox' } };
+  sound.load(); const back2 = { enter(what) { const w = wish(what); if (w) { state.root = w.root; state.turned = 0; if (w.scale === undefined) { state.mode = 0; state.type = TYPES.findIndex(t => t[1] === w.kind); } else { state.mode = 1; state.scale = w.scale; } update(); } const m = { chords: 0, scales: 1 }[what]; if (m !== undefined && m !== state.mode) { state.mode = m; update(); } if (plan) { layout(); wallText(); } box2.enter(); }, leave() { quiet(); if (tape) rec.click(); if (plan) silence(); box2.leave(); }, at: { sandbox: 'p-sandbox' } };
   try { gear.init(canvas); } catch { stage.replaceChildren(make('p', { className: 'lead', textContent: 'The piano needs WebGL, and this browser has it turned off. Everything else on this page works.' })); page.classList.add('nogl'); return back2; }
   back2.outline = () => { if (!plan || !W) return null; const r = canvas.getBoundingClientRect(), o = gear.outline(plan, W, H); o[0] += r.left; o[1] += r.top; return o; };
   fingersOn(); await document.fonts.load('700 40px Instrument', 'C#m7'); layout(); wallText();

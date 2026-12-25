@@ -7,6 +7,7 @@ import { flow } from './flow.js';
 import { clicks, tick as click } from './click.js';
 import { $, make, store, calm, again, fretboard, flip, tempo } from './kit.js';
 import { SONGS, parse, shift, keyAfter, chordsIn, describe, TUNING } from './songs.js';
+import { look } from './look.js';
 import { mine, local, search, load } from './find.js';
 
 // Apple's own typeface where the device has it. Other systems map the name to something else, so ask first.
@@ -30,7 +31,7 @@ function fit() {
 const tabs = [...document.querySelectorAll('nav a')];
 function move() {
   if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(y); hidden = y > h; canvas.style.opacity = Math.min(1, Math.max(0, 1.9 - y / h * 2.2)); document.body.classList.toggle('past', y > h * 0.36);
-  const near = Math.max(0, 1 - y / h * 2.7); $('hero').style.setProperty('--h', near); $('flow').style.opacity = near; seen = 1; run();
+  const near = Math.max(0, 1 - y / h * 2.7); $('hero').style.setProperty('--h', near); const about = noteBox.getBoundingClientRect().top < innerHeight * 0.7, c = $('flow'); if (about !== (c.parentElement === noteBox)) about ? noteBox.prepend(c) : canvas.after(c); c.style.opacity = about ? 1 : near; seen = 1; run();
 }
 addEventListener('scroll', move, { passive: true });
 // The highlight in the menu slides to the page that is open.
@@ -51,7 +52,7 @@ function spread(box) {
 }
 addEventListener('resize', () => { if (song) { spread($('sheet')); measure(); } });
 const strumChord = (c, up = 0) => { const d = describe(c); if (d) { wake(); strum(d.frets.flatMap((f, i) => f < 0 ? [] : [TUNING[i] + f + up])); } return d; };
-const front = build(); note(document.querySelector('.note'));
+const front = build(); const noteBox = document.querySelector('.note'); note(noteBox);
 $('ends').append(...tabs.map(t => make('a', { href: t.getAttribute('href'), textContent: t.textContent, onclick: t.onclick })));
 { const b = $('clicks'), show = () => b.setAttribute('aria-checked', clicks()); show(); b.onclick = () => { clicks(!clicks()); show(); click(); }; }
 
@@ -110,14 +111,15 @@ function ask(ms) {
   }, ms);
 }
 function list() {
-  const typed = q.value.trim(), words = typed.toLowerCase(), found = [...[...mine(), ...SONGS].filter(s => (s.title + ' ' + s.by).toLowerCase().includes(words)), ...far.songs]; picked = words && found.length ? 0 : -1; $('openit').ariaLabel = words ? 'Open the chosen song' : `Open ${now.title}`;
+  const typed = q.value.trim(), words = typed.toLowerCase(), { top, end } = look(typed, lessons), found = [...top, ...[...mine(), ...SONGS].filter(s => (s.title + ' ' + s.by).toLowerCase().includes(words)), ...far.songs, ...end]; picked = words && found.length ? 0 : -1; $('openit').ariaLabel = words ? 'Open the chosen result' : `Open ${now.title}`;
   const said = far.state === 'wait' ? 'Searching…' : far.state === 'failed' ? 'The search did not answer.' : typed.length > 1 && !found.length ? `Nothing here for “${typed}”.` : '';
-  results.replaceChildren(...found.map((s, i) => make('a', { href: '#' + s.id, className: 'hit' + (i === picked ? ' on' : '') }, make('b', { textContent: s.title }), make('span', { textContent: s.by + (s.votes ? `, ${s.rating} ★` : '') }))),
+  results.replaceChildren(...found.map((s, i) => make('a', { href: '#' + s.id, className: 'hit' + (i === picked ? ' on' : '') + (s.color ? ' in' : ''), style: s.color ? `--c:var(--${s.color})` : '' }, make('b', { textContent: s.title }), make('span', { textContent: s.by + (s.votes ? `, ${s.rating} ★` : '') }))),
     ...(said ? [make('p', { textContent: said, role: 'status' })] : []),
     make('p', { className: 'more' }, make('a', { href: '#write' + (typed ? '/' + encodeURIComponent(typed) : ''), textContent: 'Paste or write a song' })));
   results.hidden = false;
 }
-q.addEventListener('focus', list);
+let lessons = []; // the chapters, for the search
+q.addEventListener('focus', () => { list(); if (!lessons.length) import('./learn.js').then(m => { lessons = m.ALL; if (q.value && !results.hidden) list(); }).catch(() => {}); });
 q.addEventListener('input', () => { ask(350); list(); });
 q.addEventListener('keydown', e => {
   const links = [...results.querySelectorAll('.hit')];
@@ -144,7 +146,7 @@ async function perform() {
     caret.classList.add('busy'); await type(ending, ENDS[i % ENDS.length], ENDS[(i + 1) % ENDS.length], 75); caret.classList.remove('busy'); await wait(3200);
   }
 }
-q.addEventListener('focus', () => { q.placeholder = 'Song or artist'; });
+q.addEventListener('focus', () => { q.placeholder = 'Song, chord or lesson'; });
 q.addEventListener('blur', () => { q.placeholder = now.title; });
 
 /* ---------- song ---------- */
@@ -268,7 +270,7 @@ async function fetchSong(id) {
 const NAMES = ['', 'piano', 'guitar', 'learn'], pages = {}, FILES = { piano: () => import('./piano.js'), guitar: () => import('./guitar.js'), learn: () => import('./learn.js'), write: () => import('./write.js') }; let open = null;
 // The other pages are fetched while Home is being read, and mounted only when opened.
 const soon = () => [...Object.values(FILES), () => import('./sandbox.js')].forEach(f => f().catch(() => {})); setTimeout(() => window.requestIdleCallback ? requestIdleCallback(soon, { timeout: 1500 }) : soon(), 600);
-const light = flow($('flow'), page => { if (page === 'home') return [$('find')]; const box = pages[page]?.box; if (!box || box.hidden) return []; return page === 'piano' ? [pages.piano.outline, box.querySelector('.wideunit')].filter(Boolean) : [...box.querySelectorAll(page === 'guitar' ? '#p-tuner .unit,#p-ways .mid .unit,#p-neck .unit,#p-board .unit' : '.learnpage:not(.reading) label.deck,.reading #chapter .unit')]; });
+const light = flow($('flow'), page => { if (page === 'home') return [$('find'), noteBox.firstElementChild === $('flow') ? noteBox.children[1] : noteBox.firstElementChild]; const box = pages[page]?.box; if (!box || box.hidden) return []; return page === 'piano' ? [pages.piano.outline, box.querySelector('.wideunit')].filter(Boolean) : [...box.querySelectorAll(page === 'guitar' ? '#p-tuner .unit,#p-ways .mid .unit,#p-neck .unit,#p-board .unit' : '.learnpage:not(.reading) label.deck,.reading #chapter .unit')]; });
 function pour(page) { const c = $('flow'); if (page === 'home') canvas.after(c); else if (page) { $('pages').before(c); c.style.opacity = 1; } light(page); }
 async function openPage(n, what) {
   close(); $('head').hidden = false; home.hidden = true; home.classList.remove('leaving'); document.body.classList.remove('home'); mark(Math.max(0, NAMES.indexOf(n))); open = n; pour(n); let p = pages[n];
@@ -277,7 +279,7 @@ async function openPage(n, what) {
   const was = p.box.hidden; p.box.hidden = false; if (was || !p.seen) again(p.box, 'come'); p.seen = true; place(p, what); pour(n);
 }
 // Opens a page at the tool that was asked for.
-function place(p, what) { scrollTo(0, 0); p.enter?.(what); p.open?.(what); const to = p.at?.[what] && $(p.at[what]); if (to && to.previousElementSibling?.matches('section')) scrollTo(0, to.offsetTop - 70); }
+function place(p, what) { scrollTo(0, 0); p.enter?.(what); p.open?.(what); const to = p.at?.[what?.split('-')[0]] && $(p.at[what.split('-')[0]]); if (to && to.previousElementSibling?.matches('section')) scrollTo(0, to.offsetTop - 70); }
 function close() {
   if (rolling) scroll(false); if (open) { const p = pages[open]; p?.leave?.(); if (p) p.box.hidden = true; open = null; pour(null); }
   song = null; tray = null; document.body.classList.remove('trayed'); awake(false); pure(false); hideShape(); $('song').hidden = $('bar').hidden = true; results.hidden = true;
