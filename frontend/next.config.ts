@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return { beforeFiles: [{ source: "/", destination: "/studio/index.html" }], afterFiles: [], fallback: [] };
   },
+  // These files never change under the same name. Everything else is checked on each visit, so an update is never half old.
+  async headers() {
+    return ["/studio/audio/:file*", "/studio/:file(three.core.min.js|three.module.min.js|instrument.woff2)"].map(source => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }));
+  },
   // Not permanent, so browsers forget them if the old pages ever come back.
   async redirects() {
     return [

@@ -3,6 +3,7 @@ import { wake, pluck, strum } from './pluck.js';
 import { knob } from './gear.js';
 import { home as build } from './home.js';
 import { note } from './note.js';
+import { flow } from './flow.js';
 import { clicks, tick as click } from './click.js';
 import { $, make, store, calm, again, fretboard, flip, tempo } from './kit.js';
 import { SONGS, parse, shift, keyAfter, chordsIn, describe, TUNING } from './songs.js';
@@ -265,16 +266,19 @@ async function fetchSong(id) {
 }
 /* Guitar, Piano and Learn are built the first time they are opened, then only shown and hidden. */
 const NAMES = ['', 'piano', 'guitar', 'learn'], pages = {}, FILES = { piano: () => import('./piano.js'), guitar: () => import('./guitar.js'), learn: () => import('./learn.js'), write: () => import('./write.js') }; let open = null;
+// The other pages are fetched while Home is being read, and mounted only when opened.
+const soon = () => [...Object.values(FILES), () => import('./sandbox.js')].forEach(f => f().catch(() => {})); setTimeout(() => window.requestIdleCallback ? requestIdleCallback(soon, { timeout: 1500 }) : soon(), 600);
+const pour = flow($('flow'), page => { const box = pages[page]?.box; if (!box || box.hidden) return []; return page === 'piano' ? [pages.piano.outline, box.querySelector('.wideunit')].filter(Boolean) : [...box.querySelectorAll(page === 'guitar' ? '#p-tuner .unit,#p-board .unit' : '.learnpage:not(.reading) label.deck')]; });
 async function openPage(n, what) {
-  close(); $('head').hidden = false; home.hidden = true; home.classList.remove('leaving'); document.body.classList.remove('home'); mark(Math.max(0, NAMES.indexOf(n))); open = n; let p = pages[n];
+  close(); $('head').hidden = false; home.hidden = true; home.classList.remove('leaving'); document.body.classList.remove('home'); mark(Math.max(0, NAMES.indexOf(n))); open = n; pour(n); let p = pages[n];
   if (!p) { p = pages[n] = { box: make('main', { className: 'page', id: 'page-' + n, hidden: true }) }; $('pages').append(p.box); p.ready = FILES[n]().then(async m => { p.box.hidden = false; Object.assign(p, await m.mount(p.box)); }).catch(e => { console.error(e); p.box.replaceChildren(make('p', { className: 'lead', textContent: 'This page did not load. Check your connection and open it again.' })); p.box.hidden = open !== n; pages[n] = null; }); }
   await p.ready; if (open !== n) { p.box.hidden = true; return; }
-  const was = p.box.hidden; p.box.hidden = false; if (was || !p.seen) again(p.box, 'come'); p.seen = true; place(p, what);
+  const was = p.box.hidden; p.box.hidden = false; if (was || !p.seen) again(p.box, 'come'); p.seen = true; place(p, what); pour(n);
 }
 // Opens a page at the tool that was asked for.
 function place(p, what) { scrollTo(0, 0); p.enter?.(what); p.open?.(what); const to = p.at?.[what] && $(p.at[what]); if (to && to.previousElementSibling?.matches('section')) scrollTo(0, to.offsetTop - 70); }
 function close() {
-  if (rolling) scroll(false); if (open) { const p = pages[open]; p?.leave?.(); if (p) p.box.hidden = true; open = null; }
+  if (rolling) scroll(false); if (open) { const p = pages[open]; p?.leave?.(); if (p) p.box.hidden = true; open = null; pour(null); }
   song = null; tray = null; document.body.classList.remove('trayed'); awake(false); pure(false); hideShape(); $('song').hidden = $('bar').hidden = true; results.hidden = true;
 }
 const read = s => { try { return decodeURIComponent(s ?? ''); } catch { return s; } };

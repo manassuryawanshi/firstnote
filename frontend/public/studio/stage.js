@@ -263,6 +263,8 @@ export function boxOf(k, w, h) {
 }
 
 // Where the name of a key goes: near its front edge, where a finger lands.
+// The outline of the piano on the screen: middle, half sizes, roundness, and how much wider the front is.
+export function outline(plan, w, h) { const at = (x, y, z) => { const v = new T.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }, half = plan.wide / 2, b = at(half, 0.33, -plan.PD), f = at(half, -1.2, KEY_LEN + 0.6); return [w / 2, (b[1] + f[1]) / 2, b[0] - w / 2, (f[1] - b[1]) / 2, 8, (f[0] - w / 2) / (b[0] - w / 2)]; }
 export function spot(i, w, h) { const k = keys[i], v = new T.Vector3(k.x, k.sharp ? 0.45 : 0.02, k.sharp ? 2.3 : KEY_LEN - 1.45).project(camera), u = new T.Vector3(k.x + 1, k.sharp ? 0.45 : 0.02, k.sharp ? 2.3 : KEY_LEN - 1.45).project(camera); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h, (u.x - v.x) / 2 * w]; }
 
 const ray = new T.Raycaster(), hit = new T.Vector3(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0);

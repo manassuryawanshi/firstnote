@@ -24,8 +24,8 @@ export function home() {
   shots.forEach((s, i) => s.addEventListener('focusin', () => { if (i !== on) { scrollTo({ top: stops[i + 1], behavior: 'instant' }); at = goal; words(); } }));
   for (const id of ['tosongs', 'seek2']) $(id).onclick = e => { e.preventDefault(); if (box.hidden) return void (location.hash = ''); scrollTo({ top: 0, behavior: 'instant' }); at = goal = pace = 0; words(); $('q').focus({ preventScroll: true }); };
   // The space is built after the search bar works. Without 3D the same stops are plain sections, one below the other.
-  let asked = false; const build = async () => { if (asked) return; asked = true; try { await document.fonts.load('700 100px Instrument'); studio = (await import('./world.js')).world(canvas); fit(); await studio.ready; studio.draw(at, 0.016); run(); } catch (e) { console.warn('The studio needs WebGL:', e); studio = null; box.classList.add('flat'); measure(); } };
-  setTimeout(() => (window.requestIdleCallback ?? setTimeout)(build), 900); addEventListener('scroll', build, { once: true, passive: true });
+  let asked = false; const build = async () => { if (asked) return; if (document.activeElement === $('q') && !scrollY) return void $('q').addEventListener('blur', build, { once: true }); /* never slow down typing */ asked = true; try { await document.fonts.load('700 100px Instrument'); studio = (await import('./world.js')).world(canvas); fit(); await studio.ready; studio.draw(at, 0.016); run(); } catch (e) { console.warn('The studio needs WebGL:', e); studio = null; box.classList.add('flat'); measure(); } };
+  setTimeout(() => window.requestIdleCallback ? requestIdleCallback(build, { timeout: 1500 }) : build(), 900); addEventListener('scroll', build, { once: true, passive: true });
   const progress = () => { const d = new Set(store.get('done') ?? []), next = LEVELS.flatMap(l => l[2]).find(id => !d.has(id)); $('begin').textContent = d.size ? 'Carry on with the course' : 'Start the course'; $('begin').href = '#learn/' + (next ?? 'm1-c1'); };
   return { get at() { return at; }, enter() { progress(); at = goal = pace = 0; fit(); words(); } };
 }

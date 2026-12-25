@@ -5,7 +5,7 @@
 [hidden]{display:none!important}
 html:has(body.home){overscroll-behavior-y:none}/* a pulled page would leave the fixed lights behind */
 html{background:var(--black);-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--black);color:var(--white);font:400 16px/1.5 var(--show),system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+body{margin:0;color:var(--white);font:400 16px/1.5 var(--show),system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
 button,input{font:inherit;color:inherit}
 button,a{touch-action:manipulation}
 :focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:8px}
@@ -529,9 +529,9 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
 @media(max-width:640px){.past .brand{font-size:0;gap:0}#seek2{white-space:nowrap}.ends{gap:12px}#seek2{padding:0 14px 0 11px}}
 .low .copy p{max-width:19em}
 
-.stagebox{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}.stagebox::before,.stagebox::after{content:"";position:absolute;z-index:1;left:0;right:0;height:90px;pointer-events:none}.stagebox::before{top:0;background:linear-gradient(var(--black),#0000)}.stagebox::after{bottom:-1px;height:60px;background:linear-gradient(#0000,var(--black))}#c{position:absolute;inset:0;width:100%;height:100%}#about{z-index:2}
+.stagebox{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none}.stagebox::after{content:"";position:absolute;z-index:1;left:0;right:0;height:90px;pointer-events:none}.stagebox::after{bottom:-1px;height:60px;background:linear-gradient(#0000,var(--black))}#c{position:absolute;inset:0;width:100%;height:100%}#about{z-index:2}
 .bench .left>.choice .pad{flex:1}.bench .left>.choice{width:100%}.played{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;padding:18px 22px;text-align:left}.played .heard{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-width:0}.played .heard p{margin:0}.played .side{display:flex;flex-wrap:wrap;gap:12px 10px;margin:0;flex:none}#p-sandbox{scroll-margin-top:72px}#g-open.opening{min-height:clamp(330px,48svh,480px)}
-@media(max-width:1099px){.stagebox{position:relative;inset:auto}.stagebox::before{height:36px}.played{flex-direction:column;align-items:flex-start}.played .side{flex:auto}.bench .left>.choice{order:-2;width:auto;max-width:460px}}
+@media(max-width:1099px){.stagebox{position:relative;inset:auto}.played{flex-direction:column;align-items:flex-start}.played .side{flex:auto}.bench .left>.choice{order:-2;width:auto;max-width:460px}}
 .wires6{-webkit-mask:linear-gradient(90deg,#000,#0000 13% 87%,#000);mask:linear-gradient(90deg,#000,#0000 13% 87%,#000)}
 @media(min-width:1100px){.stagebox::after{height:130px}}
 #g-open+section{margin-top:0}
@@ -544,3 +544,7 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
 /* The light of the search bar, for the panel the pointer is on. */
 .unit,label.deck{position:relative}.halo{position:absolute;inset:-90px;z-index:1;pointer-events:none;opacity:0;transition:opacity .3s;mask:radial-gradient(260px 220px at var(--mx) var(--my),#000,#0000)}.halo.on{opacity:1}
 .halo b{position:absolute;inset:90px;border-radius:inherit;box-shadow:0 0 2px 1px color-mix(in srgb,var(--c) 70%,#fff),0 0 14px 2px var(--c),0 0 60px 4px color-mix(in srgb,var(--c) 60%,#0000)}
+
+#flow{position:fixed;z-index:-1;left:0;top:0;width:100%;height:100lvh;pointer-events:none}
+/* Black in the piano's picture lets the falling light behind it through. */
+#c{mix-blend-mode:screen;mask:linear-gradient(#0000,#000 90px)}
