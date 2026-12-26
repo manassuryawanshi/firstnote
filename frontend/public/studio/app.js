@@ -7,6 +7,7 @@ import { flow } from './flow.js';
 import { clicks, tick as click } from './click.js';
 import { $, make, store, calm, again, fretboard, flip, tempo } from './kit.js';
 import { SONGS, parse, shift, keyAfter, chordsIn, describe, TUNING } from './songs.js';
+import { fingers } from './ways.js';
 import { look } from './look.js';
 import { mine, local, search, load } from './find.js';
 import { refresh, outdated } from './fresh.js';
@@ -254,9 +255,9 @@ function piano(root, notes) {
 let shown = null; const wide = matchMedia('(min-width:1100px)');
 const hear = () => strumChord(name(shown), set.capo);
 function drawShape(c) {
-  if (!c) return hideShape(); shown = c; const n = name(c), d = describe(n), box = $('shape'); if (!d) return hideShape();
-  box.innerHTML = fretboard(d.frets) + '<div class="what"><strong></strong><small></small><button type="button" class="hear pad">Hear it</button></div>' + piano(d.root, d.notes) + '<button type="button" class="x" aria-label="Close chord shape">×</button>';
-  box.querySelector('strong').textContent = n; box.querySelector('small').textContent = d.plain ? 'Easier version' : set.capo ? `Capo ${set.capo}` : ''; box.querySelector('small').hidden = !box.querySelector('small').textContent;
+  if (!c) return hideShape(); shown = c; const n = name(c), d = describe(n), box = $('shape'); if (!d) return hideShape(); const { bar } = fingers(d.frets);
+  box.innerHTML = fretboard(d.frets, true) + '<div class="what"><strong></strong><small></small><button type="button" class="hear pad">Hear it</button></div>' + piano(d.root, d.notes) + '<button type="button" class="x" aria-label="Close chord shape">×</button>';
+  box.querySelector('strong').textContent = n; box.querySelector('small').textContent = [d.plain && 'Easier version', bar && `Barre on fret ${bar.fret}`, set.capo && `Capo ${set.capo}`].filter(Boolean).map(t => t.replaceAll(' ', '\u00a0')).join('. '); box.querySelector('small').hidden = !box.querySelector('small').textContent;
   box.querySelector('.hear').onclick = hear; box.querySelector('.x').onclick = hideShape; box.hidden = false; return true;
 }
 function showShape(c, from) { for (const e of $('song').querySelectorAll('.lit')) e.classList.remove('lit'); again(from, 'lit'); if (drawShape(c)) { hear(); $('say').textContent = name(c); } }
