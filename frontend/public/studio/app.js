@@ -24,7 +24,7 @@ let hidden = false, seeking = false, under = 0;
 function fit() {
   if (!works || home.hidden) return;
   const w = innerWidth, h = canvas.clientHeight, safe = document.querySelector('.first').clientHeight, bar = $('find').getBoundingClientRect(), tall = w <= 640;
-  if (!seeking) under = $('quick').getBoundingClientRect().bottom + scrollY;
+  if (!seeking) under = Math.max($('quick').getBoundingClientRect().bottom, $('again').getBoundingClientRect().bottom) + scrollY;
   strings.resize(w, h, Math.min(safe * 0.86, under + (tall ? 14 : safe * 0.03)), [bar.left + bar.width / 2, bar.top + scrollY + bar.height / 2, bar.width / 2, bar.height / 2]);
   move(); strings.draw(0, true); run();
 }
@@ -267,7 +267,7 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- moving between the two ---------- */
-const recall = () => { const s = store.get('last'), a = $('again'); a.hidden = !s?.title; if (s?.title) { a.href = '#' + s.id; a.textContent = `Carry on with ${s.title}`; } };
+const recall = () => { const s = store.get('last'), a = $('again'); a.hidden = !s?.title; if (s?.title) { a.href = '#' + s.id; a.textContent = `Carry on with ${s.title}`; } fit(); };
 function openSong(s) {
   loadGuitar();
   store.set('last', { id: s.id, title: s.title });
