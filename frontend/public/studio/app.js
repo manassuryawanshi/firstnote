@@ -9,6 +9,7 @@ import { $, make, store, calm, again, fretboard, flip, tempo } from './kit.js';
 import { SONGS, parse, shift, keyAfter, chordsIn, describe, TUNING } from './songs.js';
 import { look } from './look.js';
 import { mine, local, search, load } from './find.js';
+import { refresh, outdated } from './fresh.js';
 
 // Apple's own typeface where the device has it. Other systems map the name to something else, so ask first.
 if (/Mac|iPhone|iPad/.test(navigator.platform)) document.documentElement.style.setProperty('--show', '-apple-system, Instrument');
@@ -308,7 +309,8 @@ function route(first) {
   close(); document.body.classList.add('home'); $('head').hidden = false; home.hidden = false; home.classList.remove('leaving'); q.value = ''; seek(false); strings.open(0, -1); scrollTo(0, 0); mark(0); fit(); recall(); front.enter(); pour('home');
 }
 $('back').onclick = e => { e.preventDefault(); location.hash = ''; };
-addEventListener('hashchange', () => route(false));
+addEventListener('hashchange', () => outdated() ? location.reload() : route(false));
+refresh(() => !home.hidden && !leave && !q.value && scrollY < innerHeight / 2);
 new IntersectionObserver(([e]) => $('song').classList.toggle('past', !e.isIntersecting), { rootMargin: '-60px 0px 0px' }).observe($('title'));
 await Promise.race([document.fonts.load('700 100px Instrument'), new Promise(r => setTimeout(r, 1500))]);
 route(true);
