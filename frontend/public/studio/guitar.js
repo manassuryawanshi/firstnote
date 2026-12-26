@@ -51,7 +51,7 @@ export function mount(page) {
   /* tuner: a needle that stands straight when the string is right */
   const tunePanel = page.querySelector('#p-tuner .panel'), advice = $('advice'), glass = page.querySelector('.tuner'), meter = $('meter'), MOST = 50, TURN = 58;
   const strings = make('div', { className: 'six', role: 'group', ariaLabel: 'Strings' });
-  const showStrings = () => { done.clear(); strings.replaceChildren(...open().map((m, i) => { const b = pad(SEMI[m % 12], () => { wake(); pluck(m, 0.85); deaf = performance.now() + 2600; point(i, 0, false); advice.textContent = `${hertz(m).toFixed(1)} Hz. Match this sound.`; again(b, 'ring'); }); b.ariaLabel = `Hear string ${6 - i}, ${SEMI[m % 12]}`; return b; })); };
+  const showStrings = () => { done.clear(); strings.replaceChildren(...open().map((m, i) => { const b = pad(SEMI[m % 12], () => { wake(); pluck(m, 0.85); deaf = performance.now() + 2600; point(i, 0, false); advice.textContent = `${hertz(m).toFixed(1)} Hz. Match this sound.`; }); b.ariaLabel = `Hear string ${6 - i}, ${SEMI[m % 12]}`; return b; })); };
   function point(i, off, live) { $('note').textContent = SEMI[open()[i] % 12]; [...strings.children].forEach((b, j) => { b.classList.toggle('on', i === j); b.classList.toggle('shake', live && i === j); }); glass.classList.toggle('good', live && Math.abs(off) < 5); }
   function heard(hz) {
     const deafNow = performance.now() < deaf; let off = null;
@@ -104,9 +104,11 @@ export function mount(page) {
   /* the neck */
   const n = { root: 9, scale: 3, from: 0, ...store.get('neck') }, area = page.querySelector('.neck'), WHERE = [null, 0, 2, 4, 7, 9, 12], call = () => names(n.root, SCALES[n.scale][1]);
   function neck() { store.set('neck', n); const st = SCALES[n.scale][1], c = call(); neckOf(area, open(), lights(open(), n.root, st, WHERE[n.from]), step => c[st.indexOf(step)]); }
-  const playNeck = pad('Play the scale', () => { clearTimeout(run); wake(); const b = [...area.querySelectorAll('.light')].sort((x, y) => open()[x.at[0]] + x.at[1] - open()[y.at[0]] - y.at[1]);
-    let i = 0; const seen = new Set(), up = b.filter(x => { const m = open()[x.at[0]] + x.at[1]; return !seen.has(m) && seen.add(m); }); (function next() { const x = up[i++]; if (!x || page.hidden) return; pluck(open()[x.at[0]] + x.at[1], 0.8); again(x, 'hit'); run = setTimeout(next, 230); })(); }, 'go');
-  page.querySelector('#p-neck .panel').append(playNeck, notes(() => n.root, v => { n.root = v; neck(); }), menu('Scale', SCALES.map(s => s[0]), () => n.scale, v => { n.scale = v; neck(); }), choice('Where on the neck', ['All', 'Open', '2', '4', '7', '9', '12'], () => n.from, v => { n.from = v; neck(); })); neck();
+  // On a phone the neck is wider than the screen: slide it to the note that sounds.
+  const slide = e => { const box = area.parentElement; if (e && box.scrollWidth > box.clientWidth) box.scrollTo({ left: area.offsetLeft + e.offsetLeft - box.clientWidth / 2, behavior: calm ? 'auto' : 'smooth' }); };
+  const playNeck = pad('Play the scale', () => { clearTimeout(run); wake(); const b = [...area.querySelectorAll('.light')].sort((x, y) => open()[x.at[0]] + x.at[1] - open()[y.at[0]] - y.at[1] || y.at[0] - x.at[0]); // the same note twice: the one nearer the open strings, as a hand would play it
+    let i = 0; const seen = new Set(), up = b.filter(x => { const m = open()[x.at[0]] + x.at[1]; return !seen.has(m) && seen.add(m); }); (function next() { const x = up[i++]; if (!x || page.hidden) return; pluck(open()[x.at[0]] + x.at[1], 0.8); again(x, 'hit'); slide(x); run = setTimeout(next, 230); })(); }, 'go');
+  page.querySelector('#p-neck .panel').append(playNeck, notes(() => n.root, v => { n.root = v; neck(); }), menu('Scale', SCALES.map(s => s[0]), () => n.scale, v => { n.scale = v; neck(); }), choice('Where on the neck', ['All', 'Open', '2', '4', '7', '9', '12'], () => n.from, v => { n.from = v; neck(); slide(area.querySelector('.light')); })); neck();
 
   /* pedalboard */
   const row = page.querySelector('.board'), editor = page.querySelector('.editor'); let editing = -1, ch = { row: [] };
