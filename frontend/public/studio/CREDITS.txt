@@ -1,3 +1,4 @@
 Piano sound: Salamander Grand Piano (a Yamaha C5) by Alexander Holm, CC BY 3.0, via the Tone.js audio files.
+Guitar sound: University of Iowa Musical Instrument Samples (classical guitar), via tonejs-instruments by Nicholaus Brosowsky, CC BY 3.0.
 Typeface: Instrument Sans, SIL Open Font License 1.1. Apple devices use their own system font.
 three.js: MIT License, https://threejs.org

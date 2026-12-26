@@ -131,6 +131,7 @@ export function world(canvas) {
   const keep = pace(.6, s => { scale = s; fit(); });
   function fit(w = W, h = H) { W = w; H = h; ratio = scale * Math.min(most, Math.sqrt((phone ? 1.4e6 : 2.4e6) / (w * h))); /* a big screen gets the same work as a small one */ gl.setPixelRatio(ratio); gl.setSize(w, h, false); const x = Math.round(w * ratio), y = Math.round(h * ratio); main.setSize(x, y); under.setSize(x >> 1, y >> 1); levels.forEach(([p, q], i) => { const a = Math.max(2, x >> i + 1), b = Math.max(2, y >> i + 1); p.setSize(a, b); q.setSize(a, b); }); floor.material.uniforms.uSize.value.set(x, y); cam.aspect = w / h; }
   function draw(t, dt) { // t: which stop, 1.5 is halfway from the first to the second
+    keep(dt); // before drawing: a new size empties the picture
     const now = time.value += dt, tall = H > W, v = cameraAt(t, tall), near = n => Math.abs(t - n) < 1.4 || t > 7.2; wall.visible = t < 2.900 || t > 7.2; stage.visible = near(3.5); neck.visible = dial.visible = near(5.5); climb.visible = t > 5.900; const soft = 1 - Math.exp(-dt * 8), slowly = 1 - Math.exp(-dt * 2.500);
     head.value += (streamAt(t) - head.value) * (dt ? slowly : 1);
     meets.forEach((m, i) => { const here = head.value >= m.u - .004; if (here && m.on === 0) hit.value[i] = 1; m.on = dt ? clamp(m.on + dt * (here ? .5 : -1.1)) : +here; lit.value[i].z = 170 * m.on * m.on; lit.value[i].w = m.on > 0 ? 1.6 * (1 - m.on) ** 2 : 0; }); hit.value.forEach((x, i) => { hit.value[i] = x * Math.exp(-dt * 1.900); });
@@ -147,7 +148,6 @@ export function world(canvas) {
     floor.visible = dust.visible = false; root.scale.y = -1; gl.setRenderTarget(under); gl.render(scene, cam); root.scale.y = 1; floor.visible = dust.visible = true; gl.setRenderTarget(main); gl.render(scene, cam);
     let from = main.texture; for (const [p, q] of levels) { shoot(blur, p, { a: from, d: step.set(1 / p.width, 0) }); shoot(blur, q, { a: p.texture, d: step.set(0, 1 / q.height) }); from = q.texture; }
     for (let i = levels.length - 1; i > 0; i--) { shoot(join, levels[i - 1][0], { a: levels[i - 1][1].texture, b: from, k: .9 }); from = levels[i - 1][0].texture; } shoot(last, null, { a: main.texture, b: from, k: 1 });
-    keep(dt);
   }
   const where = p => { P.set(...p).project(cam); return [(P.x + 1) / 2 * W, (1 - P.y) / 2 * H]; };
   // Everything is sent to the graphics card before the flight, so nothing stops for it on the way.

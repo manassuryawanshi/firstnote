@@ -1,5 +1,5 @@
 import * as strings from './strings.js';
-import { wake, pluck, strum } from './pluck.js';
+import { load as loadGuitar, wake, pluck, strum } from './pluck.js';
 import { knob } from './gear.js';
 import { home as build } from './home.js';
 import { note } from './note.js';
@@ -30,7 +30,7 @@ function fit() {
 /* the net belongs to the search bar: scrolling on hands over to the string */
 const tabs = [...document.querySelectorAll('nav a')], menu = tabs[0].parentElement;
 function move() {
-  if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(y); hidden = y > h; canvas.style.opacity = Math.min(1, Math.max(0, 1.9 - y / h * 2.2)); document.body.classList.toggle('past', y > h * 0.36);
+  if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(y); hidden = y > h; canvas.style.setProperty('--m', Math.min(h, y * 2.5) + 'px'); /* its lower edge melts into the studio */ canvas.style.opacity = Math.min(1, Math.max(0, 1.9 - y / h * 2.2)); document.body.classList.toggle('past', y > h * 0.36);
   const near = seeking ? 1 : Math.max(0, 1 - y / h * 2.7); $('hero').style.setProperty('--h', near); const about = noteBox.getBoundingClientRect().top < innerHeight * 0.7, c = $('flow'); if (about !== (c.parentElement === noteBox)) about ? noteBox.prepend(c) : canvas.after(c); c.style.opacity = about ? 1 : near; seen = 1; run();
 }
 addEventListener('scroll', move, { passive: true });
@@ -268,6 +268,7 @@ addEventListener('keydown', e => {
 /* ---------- moving between the two ---------- */
 const recall = () => { const s = store.get('last'), a = $('again'); a.hidden = !s?.title; if (s?.title) { a.href = '#' + s.id; a.textContent = `Carry on with ${s.title}`; } };
 function openSong(s) {
+  loadGuitar();
   store.set('last', { id: s.id, title: s.title });
   close(); $('edit').hidden = !s.id.startsWith('mine/'); $('edit').href = '#edit/' + s.id.slice(5); $('head').hidden = true; document.body.classList.remove('home'); song = s; parts = parse(s.text); $('about-song').hidden = false; set = { key: 0, capo: s.capo, speed: 3, bpm: +s.text.match(/\b(\d{2,3})\s*bpm\b/i)?.[1] || null, ...store.get('song-' + s.id) }; tray = null; taps = [];
   $('title').textContent = $('small').textContent = s.title; $('by').textContent = s.by; home.hidden = true; home.classList.remove('leaving'); $('song').hidden = $('bar').hidden = false; scrollTo(0, 0); render(); bar(); if (wide.matches) drawShape(chordsIn(parts)[0]); strings.open(0, -1); $('song').focus({ preventScroll: true }); awake(true);

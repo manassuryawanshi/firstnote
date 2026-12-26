@@ -1,7 +1,7 @@
 // The Guitar page: a tuner that listens, the whole neck, and a pedalboard of chords.
 import { $, make, pad, choice, again, store, notes, list, menu, shape, how, calm } from './kit.js';
 import { bell } from './click.js';
-import { pluck, strum, wake } from './pluck.js';
+import { load, pluck, strum, wake } from './pluck.js';
 import { describe } from './songs.js';
 import { ROOTS, TYPES, SCALES, BOOK, steps, names, label, after } from './theory.js';
 import { TUNINGS } from './tunings.js';
@@ -117,5 +117,5 @@ export function mount(page) {
         tools: [small('‹', 'Move left', () => { editing = -1; ch.change(s => { const r = s.rows[s.row];[r[i - 1], r[i]] = [r[i], r[i - 1]]; }); }, !i), small('×', 'Take this pedal off', () => { editing = -1; ch.change(s => s.rows[s.row].splice(i, 1)); }), small('›', 'Move right', () => { editing = -1; ch.change(s => { const r = s.rows[s.row];[r[i + 1], r[i]] = [r[i], r[i + 1]]; }); }, i === ch.row.length - 1)] })),
         make('button', { type: 'button', className: 'add soft', onclick: () => { ch.change(s => s.rows[s.row].push({ ...(ch.row.at(-1) ?? { root: 0, kind: '' }) })); editing = ch.row.length - 1; ch.start(); } }, make('b', { textContent: '+' }), ch.row.length ? 'Add a pedal' : 'Add your first pedal')); } });
   page.querySelector('#p-board .chain').append(ch.panel, ch.moods); page.querySelector('.adding').append(ch.top); ch.start();
-  return { enter(what) { const w = wish(what); if (!w) return; if (w.scale === undefined) { Object.assign(c, w); chord(); } else { Object.assign(n, w); page.querySelectorAll('#p-neck .panel>*').forEach(e => e.show?.()); neck(); } }, leave() { if (stop) ear.click(); ch.stop(); clearTimeout(run); }, at: { tuner: 'p-tuner', fretboard: 'p-ways', chords: 'p-ways', chord: 'p-ways', scales: 'p-neck', scale: 'p-neck', pedals: 'p-board' } };
+  load(); return { enter(what) { const w = wish(what); if (!w) return; if (w.scale === undefined) { Object.assign(c, w); chord(); } else { Object.assign(n, w); page.querySelectorAll('#p-neck .panel>*').forEach(e => e.show?.()); neck(); } }, leave() { if (stop) ear.click(); ch.stop(); clearTimeout(run); }, at: { tuner: 'p-tuner', fretboard: 'p-ways', chords: 'p-ways', chord: 'p-ways', scales: 'p-neck', scale: 'p-neck', pedals: 'p-board' } };
 }
