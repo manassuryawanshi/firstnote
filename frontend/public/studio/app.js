@@ -19,23 +19,32 @@ const works = strings.init(canvas);
 // Four octaves of a five-note scale: no two strings can clash.
 const NOTES = Array.from({ length: 21 }, (_, i) => 43 + Math.floor(i / 5) * 12 + [0, 2, 4, 7, 9][i % 5]);
 let frame = 0, last = 0, leave = null, seen = 0;
-let hidden = false;
+let hidden = false, seeking = false, under = 0;
 function fit() {
   if (!works || home.hidden) return;
   const w = innerWidth, h = canvas.clientHeight, safe = document.querySelector('.first').clientHeight, bar = $('find').getBoundingClientRect(), tall = w <= 640;
-  const under = $('quick').getBoundingClientRect().bottom + scrollY;
+  if (!seeking) under = $('quick').getBoundingClientRect().bottom + scrollY;
   strings.resize(w, h, Math.min(safe * 0.86, under + (tall ? 14 : safe * 0.03)), [bar.left + bar.width / 2, bar.top + scrollY + bar.height / 2, bar.width / 2, bar.height / 2]);
   move(); strings.draw(0, true); run();
 }
 /* the net belongs to the search bar: scrolling on hands over to the string */
-const tabs = [...document.querySelectorAll('nav a')];
+const tabs = [...document.querySelectorAll('nav a')], menu = tabs[0].parentElement;
 function move() {
   if (home.hidden) return; const h = document.querySelector('.first').clientHeight, y = scrollY; strings.show(y); hidden = y > h; canvas.style.opacity = Math.min(1, Math.max(0, 1.9 - y / h * 2.2)); document.body.classList.toggle('past', y > h * 0.36);
-  const near = Math.max(0, 1 - y / h * 2.7); $('hero').style.setProperty('--h', near); const about = noteBox.getBoundingClientRect().top < innerHeight * 0.7, c = $('flow'); if (about !== (c.parentElement === noteBox)) about ? noteBox.prepend(c) : canvas.after(c); c.style.opacity = about ? 1 : near; seen = 1; run();
+  const near = seeking ? 1 : Math.max(0, 1 - y / h * 2.7); $('hero').style.setProperty('--h', near); const about = noteBox.getBoundingClientRect().top < innerHeight * 0.7, c = $('flow'); if (about !== (c.parentElement === noteBox)) about ? noteBox.prepend(c) : canvas.after(c); c.style.opacity = about ? 1 : near; seen = 1; run();
 }
 addEventListener('scroll', move, { passive: true });
 // The highlight in the menu slides to the page that is open.
-function mark(i) { const bar = tabs[i].parentElement; if (i !== +bar.style.getPropertyValue('--i')) again(bar, 'go'); bar.style.setProperty('--i', i); bar.style.setProperty('--k', `var(--${['amber', 'green', 'pink', 'blue'][i]})`); tabs.forEach((t, k) => k === i ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')); }
+function lit(i) { menu.style.setProperty('--k', `var(--${['amber', 'green', 'pink', 'blue'][i]})`); tabs.forEach((t, k) => k === i ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')); }
+function mark(i) { if (i !== +menu.style.getPropertyValue('--i')) again(menu, 'go'); menu.style.setProperty('--i', i); lit(i); }
+// The key can also be dragged to another page.
+{ let x = null, from = 0, at = null, to = 0, done = false;
+  menu.onpointerdown = e => { const a = e.target.closest('a'); if (e.button || !a?.hasAttribute('aria-current')) return; x = e.clientX; from = to = tabs.indexOf(a); at = null; };
+  menu.onpointermove = e => { if (x === null || (at === null && Math.abs(e.clientX - x) < 8)) return; if (at === null) { menu.setPointerCapture(e.pointerId); menu.classList.add('held'); }
+    at = Math.min(3, Math.max(0, from + (e.clientX - x) / tabs[0].offsetWidth)); menu.style.setProperty('--i', at); if (Math.round(at) !== to) { to = Math.round(at); lit(to); click(); } };
+  const drop = e => { if (x === null) return; x = null; if (at === null) return; menu.classList.remove('held'); if (e.type === 'pointercancel') return mark(from); menu.style.setProperty('--i', to); done = true; setTimeout(() => { done = false; }); if (to !== from) tabs[to].click(); };
+  menu.onpointerup = menu.onpointercancel = drop; menu.ondragstart = e => e.preventDefault();
+  menu.addEventListener('click', e => { if (done && e.isTrusted) { e.preventDefault(); e.stopPropagation(); } }, true); }
 for (const a of [tabs[0], document.querySelector('.brand')]) a.onclick = e => { e.preventDefault(); if (home.hidden) location.hash = ''; else scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); };
 
 /* lines of a song */
@@ -118,16 +127,20 @@ function list() {
     make('p', { className: 'more' }, make('a', { href: '#write' + (typed ? '/' + encodeURIComponent(typed) : ''), textContent: 'Paste or write a song' })));
   results.hidden = false;
 }
+// On a phone the keyboard covers half the page, and the page would scroll the search away to make room. So the search goes to the top first and has the screen to itself.
+const small = matchMedia('(max-width:640px)'), view = window.visualViewport;
+function seek(on) { on &&= small.matches; if (on === seeking) return; seeking = on; document.body.classList.toggle('seek', on); if (on) scrollTo(0, 0); fit(); }
+view?.addEventListener('resize', () => { document.body.style.setProperty('--see', view.height + 'px'); if (seeking && document.activeElement === q) scrollTo(0, 0); });
 let lessons = []; // the chapters, for the search
-q.addEventListener('focus', () => { list(); if (!lessons.length) import('./learn.js').then(m => { lessons = m.ALL; if (q.value && !results.hidden) list(); }).catch(() => {}); });
+q.addEventListener('focus', () => { seek(true); list(); if (!lessons.length) import('./learn.js').then(m => { lessons = m.ALL; if (q.value && !results.hidden) list(); }).catch(() => {}); });
 q.addEventListener('input', () => { ask(350); list(); });
 q.addEventListener('keydown', e => {
   const links = [...results.querySelectorAll('.hit')];
-  if (e.key === 'Escape') { results.hidden = true; q.blur(); }
+  if (e.key === 'Escape') { results.hidden = true; q.blur(); seek(false); }
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && links.length) { e.preventDefault(); picked = (picked + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length; links.forEach((l, i) => l.classList.toggle('on', i === picked)); }
 });
 $('find').addEventListener('submit', e => { e.preventDefault(); if (!q.value.trim()) { location.hash = now.id; return; } const l = results.querySelectorAll('.hit')[Math.max(0, picked)]; if (l) location.hash = l.hash; else { ask(0); list(); } });
-document.addEventListener('pointerdown', e => { if (!$('hero').contains(e.target)) results.hidden = true; });
+document.addEventListener('pointerdown', e => { if (!$('hero').contains(e.target)) { results.hidden = true; q.blur(); seek(false); } });
 
 /* ---------- the search bar types songs you could play ---------- */
 let now = SONGS[0];
@@ -291,7 +304,7 @@ function route(first) {
   const still = first || home.hidden || !works || calm;
   if (s || away) { pour(null); const go = () => s ? openSong(s) : fetchSong(id); if (still || scrollY > innerHeight * 0.4) return go(); if (away) load(id).catch(() => {}); q.blur(); results.hidden = true; home.classList.add('leaving'); leave = { t: 0, then: go }; return run(); }
   if (n > 0) { if (open === page && pages[page]?.box) { results.hidden = true; return pages[page].ready.then(() => { if (open === page) place(pages[page], what); }); } return openPage(page, what); }
-  close(); document.body.classList.add('home'); $('head').hidden = false; home.hidden = false; home.classList.remove('leaving'); q.value = ''; strings.open(0, -1); scrollTo(0, 0); mark(0); fit(); recall(); front.enter(); pour('home');
+  close(); document.body.classList.add('home'); $('head').hidden = false; home.hidden = false; home.classList.remove('leaving'); q.value = ''; seek(false); strings.open(0, -1); scrollTo(0, 0); mark(0); fit(); recall(); front.enter(); pour('home');
 }
 $('back').onclick = e => { e.preventDefault(); location.hash = ''; };
 addEventListener('hashchange', () => route(false));

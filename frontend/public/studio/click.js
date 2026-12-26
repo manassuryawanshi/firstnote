@@ -10,7 +10,7 @@ export const stomp = () => { if (may()) { burst({ long: 0.02, loud: 0.34, freq: 
 export const bell = () => { awaken(); tone({ long: 0.5, loud: 0.09, from: 1318.5 }); tone({ at: 0.09, long: 0.8, loud: 0.08, from: 1975.5 }); };
 export const clicks = value => { if (value !== undefined) { on = value; store.set('clicks', on); } return on; };
 let pressed = null;
-addEventListener('pointerdown', e => { const b = e.target.closest?.('.pad'); if (!b || b.disabled) return; pressed = b; b.classList.contains('stomp') ? stomp() : down(); }, true);
+addEventListener('pointerdown', e => { const b = e.target.closest?.('.pad,#head nav a'); if (!b || b.disabled) return; pressed = b; b.classList.contains('stomp') ? stomp() : down(); }, true);
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (pressed) up(); pressed = null; }, true);
-addEventListener('keydown', e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.pad')) down(); }, true);
-addEventListener('pointerdown', e => { if (e.target.closest?.('#head nav button, .soft')) tick(); }, true);
+addEventListener('keydown', e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.pad,#head nav a')) down(); }, true);
+addEventListener('pointerdown', e => { if (e.target.closest?.('.soft')) tick(); }, true);
