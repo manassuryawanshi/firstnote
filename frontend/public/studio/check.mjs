@@ -1,3 +1,4 @@
+import { pace } from './pace.js';
 import { look, wish } from './look.js';
 import assert from 'node:assert/strict';
 import { parse, shift, keyAfter, describe, chordsIn, SONGS, TUNING } from './songs.js';
@@ -63,4 +64,7 @@ for (const tonality of ['Em', 'F#m', 'nonsense', null]) assert.equal(fromSheet('
   for (const [t, id] of [['Am', 'piano/chord-9-m'], ['c#m7', 'piano/chord-1-m7'], ['F sharp minor chord', 'piano/chord-6-m'], ['B flat major 7', 'piano/chord-10-maj7'], ['Bb', 'piano/chord-10-'], ['CM7', 'piano/chord-0-maj7'], ['a minor scale', 'piano/scale-9-1'], ['E blues', 'piano/scale-4-4'], ['tuner', 'guitar/tuner'], ['rhythm', 'learn/x1'], ['tempo', 'learn/x1']]) assert.equal(first(t), id, t);
   for (const t of ['Let it be', 'Amazing grace', 'blackbird', 'Demons', 'Easy on me', '', '   ']) assert.equal(first(t), undefined, t); assert.equal(look('syncopated', L).end[0].id, 'learn/x1');
   assert.deepEqual(wish('chord-9-m'), { root: 9, kind: 'm' }); assert.deepEqual(wish('scale-4-4'), { root: 4, scale: 4 }); assert.equal(wish('chord-9-zz'), null); assert.equal(wish('m11-c1'), null); }
+// Dots of the light: a slow device loses some, a phone that saves battery and one that was only busy loading keep them all.
+{ const run = (n, dt) => { let s = 1; const f = pace(0.5, x => { s = x; }); for (let i = 0; i < n; i++) f(typeof dt === 'function' ? dt(s, i) : dt); return s; };
+  assert.equal(run(900, 0.0166), 1); assert.equal(run(900, 0.0333), 1); assert.equal(run(900, s => 0.06 * s * s), 0.5625); assert.equal(run(900, (s, i) => i < 60 ? 0.08 : 0.0166), 1); }
 { const text = 'Capo: 3rd fret\n\nG    C\nmy own', s = save({ title: ' Mine ', by: '', text }); assert.equal(s.capo, 3); assert.equal(s.key, 'G'); assert.equal(untag(saved(s.id).text), text); }

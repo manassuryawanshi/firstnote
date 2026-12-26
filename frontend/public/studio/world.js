@@ -1,4 +1,5 @@
 // The studio Home flies through: a dark city of light with a wall of lyrics, a piano, a guitar and a staircase in it. Everything here is silent.
+import { pace } from './pace.js';
 import * as T from './three.module.min.js';
 import { block } from './stage.js';
 import { SONGS, parse, shift, keyAfter, describe, TUNING } from './songs.js';
@@ -126,8 +127,9 @@ export function world(canvas) {
   const last = pass('float n(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } void main(){ vec3 c=texture2D(a,u).rgb+texture2D(b,u).rgb*.3; c*=1.-.42*pow(length((u-.5)*vec2(1.1,1.)),2.)*1.6; c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545))*k+(n(u*913.)-.5)/160.*k,1.); }', { a: { value: null }, b: { value: null }, k: { value: 1 } });
   const shoot = (m, to, set) => { for (const q in set) m.uniforms[q].value = set[q]; quad.material = m; gl.setRenderTarget(to); gl.render(over, eyeless); };
 
-  let W = 0, H = 0, most = Math.min(devicePixelRatio, phone ? 1.750 : 1.500), ratio = most, slow = 0, scale = 1; const mouse = new T.Vector2(), ease = new T.Vector2(), ray = new T.Raycaster(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0), P = new T.Vector3(), step = new T.Vector2();
-  function fit(w = W, h = H) { W = w; H = h; ratio = scale * Math.min(most, Math.sqrt((phone ? 1.1e6 : 2.4e6) / (w * h))); /* a big screen gets the same work as a small one */ gl.setPixelRatio(ratio); gl.setSize(w, h, false); const x = Math.round(w * ratio), y = Math.round(h * ratio); main.setSize(x, y); under.setSize(x >> 1, y >> 1); levels.forEach(([p, q], i) => { const a = Math.max(2, x >> i + 1), b = Math.max(2, y >> i + 1); p.setSize(a, b); q.setSize(a, b); }); floor.material.uniforms.uSize.value.set(x, y); cam.aspect = w / h; }
+  let W = 0, H = 0, most = Math.min(devicePixelRatio, phone ? 2 : 1.500), ratio = most, scale = 1; const mouse = new T.Vector2(), ease = new T.Vector2(), ray = new T.Raycaster(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0), P = new T.Vector3(), step = new T.Vector2();
+  const keep = pace(.6, s => { scale = s; fit(); });
+  function fit(w = W, h = H) { W = w; H = h; ratio = scale * Math.min(most, Math.sqrt((phone ? 1.4e6 : 2.4e6) / (w * h))); /* a big screen gets the same work as a small one */ gl.setPixelRatio(ratio); gl.setSize(w, h, false); const x = Math.round(w * ratio), y = Math.round(h * ratio); main.setSize(x, y); under.setSize(x >> 1, y >> 1); levels.forEach(([p, q], i) => { const a = Math.max(2, x >> i + 1), b = Math.max(2, y >> i + 1); p.setSize(a, b); q.setSize(a, b); }); floor.material.uniforms.uSize.value.set(x, y); cam.aspect = w / h; }
   function draw(t, dt) { // t: which stop, 1.5 is halfway from the first to the second
     const now = time.value += dt, tall = H > W, v = cameraAt(t, tall), near = n => Math.abs(t - n) < 1.4 || t > 7.2; wall.visible = t < 2.900 || t > 7.2; stage.visible = near(3.5); neck.visible = dial.visible = near(5.5); climb.visible = t > 5.900; const soft = 1 - Math.exp(-dt * 8), slowly = 1 - Math.exp(-dt * 2.500);
     head.value += (streamAt(t) - head.value) * (dt ? slowly : 1);
@@ -145,7 +147,7 @@ export function world(canvas) {
     floor.visible = dust.visible = false; root.scale.y = -1; gl.setRenderTarget(under); gl.render(scene, cam); root.scale.y = 1; floor.visible = dust.visible = true; gl.setRenderTarget(main); gl.render(scene, cam);
     let from = main.texture; for (const [p, q] of levels) { shoot(blur, p, { a: from, d: step.set(1 / p.width, 0) }); shoot(blur, q, { a: p.texture, d: step.set(0, 1 / q.height) }); from = q.texture; }
     for (let i = levels.length - 1; i > 0; i--) { shoot(join, levels[i - 1][0], { a: levels[i - 1][1].texture, b: from, k: .9 }); from = levels[i - 1][0].texture; } shoot(last, null, { a: main.texture, b: from, k: 1 });
-    if (dt > .026) slow += 1; else slow = Math.max(0, slow - .5); if (slow > 24 && scale > .7) { scale *= .85; slow = 0; fit(); } // a slow device gets fewer dots, not fewer frames
+    keep(dt);
   }
   const where = p => { P.set(...p).project(cam); return [(P.x + 1) / 2 * W, (1 - P.y) / 2 * H]; };
   // Everything is sent to the graphics card before the flight, so nothing stops for it on the way.

@@ -95,9 +95,9 @@ export function show(scrolled) { slide = scrolled; }
 // How close the pointer is to the search bar: 1 on it, 0 from 170 pixels away.
 export function light(x, y) { const gap = Math.hypot(Math.max(0, Math.abs(x - bar[0]) - bar[2]), Math.max(0, Math.abs(y + slide - bar[1]) - bar[3])); lamp.want = Math.max(0, 1 - gap / 170); lamp.tx = x - bar[0]; lamp.ty = y + slide - bar[1]; if (lamp.on < 0.02) { lamp.x = lamp.tx; lamp.y = lamp.ty; } }
 const ground = (x, y) => { const z = Math.min(FAR * 0.8, Math.max(NEAR * 1.15, lens * EYE / Math.max(1, y - floor))); return [(x - W / 2) * z / lens, z]; };
-export function reach(x, y, on) { [hand.tx, hand.tz] = ground(x, y); hand.want = on && y > floor ? 1 : 0; if (hand.on < 0.05) { hand.x = hand.tx; hand.z = hand.tz; } }
+export function reach(x, y, on) { y += slide; [hand.tx, hand.tz] = ground(x, y); hand.want = on && y > floor ? 1 : 0; if (hand.on < 0.05) { hand.x = hand.tx; hand.z = hand.tz; } }
 // Every string that the pointer's path crosses, in the order it meets them.
-export function crossed(x0, y0, x1, y1) {
+export function crossed(x0, y0, x1, y1) { y0 += slide; y1 += slide;
   const hits = [], N = 48;
   for (let i = 0; i < count; i++) {
     const k = (i + 0.5) / count * 2 - 1; let a = place(k, 0.02);
@@ -129,7 +129,7 @@ export function draw(dt, still, focus) {
   gl.uniform1f(at.uFret, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, POINTS * 2, count);
   if (wave < 0.4) {
     const fade = 1 - 2.5 * Math.max(0, wave);
-    ({ at } = glow); gl.useProgram(glow.p); gl.uniform2f(at.uSize, W, H); gl.uniform4f(at.uBar, bar[0], bar[1] - slide, bar[2], bar[3]); gl.uniform3fv(at.uTint, AMBER); gl.uniform3f(at.uLamp, lamp.x, lamp.y, lamp.on);
+    ({ at } = glow); gl.useProgram(glow.p); gl.uniform2f(at.uSize, W, H); gl.uniform4f(at.uBar, bar[0], bar[1], bar[2], bar[3]); gl.uniform3fv(at.uTint, AMBER); gl.uniform3f(at.uLamp, lamp.x, lamp.y, lamp.on);
     for (const [n, v] of Object.entries({ uSky: sky, uHaze: fade, uT: t, uScale: scale, uPower: (0.62 + (focus ? 0.5 : 0)) * fade * Math.max(0, 1 - slide / H * 2.8) })) gl.uniform1f(at[n], v);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
