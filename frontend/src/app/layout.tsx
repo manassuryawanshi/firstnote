@@ -26,8 +26,8 @@ export const metadata: Metadata = {
   description: "Explore song chords, transpose progressions, tune your guitar, build piano progressions, and learn music theory with Chordyn.",
   manifest: "/manifest.json",
   icons: {
-    icon: "/icon-192x192.png?v=3",
-    apple: "/apple-touch-icon.png?v=3",
+    icon: "/icon-192x192.png?v=5",
+    apple: "/apple-touch-icon.png?v=5",
   },
   appleWebApp: {
     capable: true,
