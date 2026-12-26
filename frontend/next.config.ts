@@ -7,7 +7,8 @@ const nextConfig: NextConfig = {
   },
   // These files never change under the same name. Everything else is checked on each visit, so an update is never half old.
   async headers() {
-    return ["/studio/audio/:file*", "/studio/:file(three.core.min.js|three.module.min.js|instrument.woff2)"].map(source => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }));
+    const version = process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now()); // public/studio/fresh.js compares it, so an open app notices an update
+    return [{ source: "/", headers: [{ key: "X-Version", value: version }] }, ...["/studio/audio/:file*", "/studio/:file(three.core.min.js|three.module.min.js|instrument.woff2)"].map(source => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }))];
   },
   // Not permanent, so browsers forget them if the old pages ever come back.
   async redirects() {
