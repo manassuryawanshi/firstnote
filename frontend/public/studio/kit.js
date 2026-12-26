@@ -1,4 +1,5 @@
 // Shared parts of the hardware: pads, rows of choices, small keyboards and chord pictures.
+import { fingers } from './ways.js';
 export const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
 export const store = { get: k => { try { return JSON.parse(localStorage.getItem('chordyn-' + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('chordyn-' + k, JSON.stringify(v)); } catch { /* private window: settings last until the page closes */ } } };
@@ -28,13 +29,16 @@ export function keyboard(low, high, press, all = false) {
   box.mark = (list, roots = []) => { list = list.map(near); roots = roots.map(near); every.forEach((k, m) => { k.classList.toggle('on', list.includes(m)); k.classList.toggle('root', roots.includes(m)); }); };
   box.name = f => every.forEach((k, m) => { k.textContent = f(m) ?? ''; }); return box;
 }
-export function fretboard(frets) {
+// A barre is one long finger, never a row of dots. `numbers` writes the finger on each dot.
+export function fretboard(frets, numbers) {
+  const { bar, on: hand } = fingers(frets), paint = 'fill="#ffd3e0" stroke="#ff3d78" stroke-width="2.5" style="filter:drop-shadow(0 0 5px #ff3d78)"', digit = (i, f) => numbers ? `<text class="n" x="${x(i)}" y="${y(f - low) + 13.2}" text-anchor="middle" fill="#5c0a26" stroke="none" font-size="9" font-weight="700">${hand[i]}</text>` : '';
   const on = frets.filter(f => f > 0), low = Math.max(...on, 0) <= 4 ? 1 : Math.min(...on), x = i => 14 + i * 16, y = f => 18 + f * 20; let s = '';
   for (let i = 0; i < 6; i++) s += `<path d="M${x(i)} 18V98" stroke="#6d726e" stroke-width="${2.2 - i * 0.25}"/>`;
   for (let f = 0; f < 5; f++) s += `<path d="M14 ${y(f)}H94" stroke="${f || low > 1 ? '#3c403d' : '#e6e9e4'}" stroke-width="${f || low > 1 ? 1.5 : 4}"/>`;
-  frets.forEach((f, i) => { s += f > 0 ? `<circle cx="${x(i)}" cy="${y(f - low) + 10}" r="6.5" fill="#ffd3e0" stroke="#ff3d78" stroke-width="2.5" style="filter:drop-shadow(0 0 5px #ff3d78)"/>` : f === 0 ? `<circle cx="${x(i)}" cy="8" r="4" stroke="#a5aaa6" stroke-width="1.5"/>` : `<path d="M${x(i) - 3.5} 4.5l7 7m0-7l-7 7" stroke="#a5aaa6" stroke-width="1.5"/>`; });
+  if (bar) s += `<rect x="${x(bar.from) - 6.5}" y="${y(bar.fret - low) + 3.5}" width="${(bar.to - bar.from) * 16 + 13}" height="13" rx="6.5" ${paint}/>${digit(bar.from, bar.fret)}`;
+  frets.forEach((f, i) => { if (bar && f === bar.fret) return; s += f > 0 ? `<circle cx="${x(i)}" cy="${y(f - low) + 10}" r="6.5" ${paint}/>${digit(i, f)}` : f === 0 ? `<circle cx="${x(i)}" cy="8" r="4" stroke="#a5aaa6" stroke-width="1.5"/>` : `<path d="M${x(i) - 3.5} 4.5l7 7m0-7l-7 7" stroke="#a5aaa6" stroke-width="1.5"/>`; });
   if (low > 1) s += `<text x="0" y="33" text-anchor="middle" fill="#a5aaa6" stroke="none" font-size="13">${low}</text>`;
-  return `<svg class="fret" viewBox="-6 0 108 104" role="img" aria-label="Guitar frets, low string first: ${frets.map(f => f < 0 ? 'not played' : f).join(', ')}">${s}</svg>`;
+  return `<svg class="fret" viewBox="-6 0 108 104" role="img" aria-label="Guitar frets, low string first: ${frets.map(f => f < 0 ? 'not played' : f).join(', ')}${bar ? `. Barre: one finger across fret ${bar.fret}` : ''}">${s}</svg>`;
 }
 export async function save(filename, bytes, type) {
   const data = new Blob([bytes], { type });

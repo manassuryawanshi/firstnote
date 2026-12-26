@@ -7,6 +7,7 @@ import { flow } from './flow.js';
 import { clicks, tick as click } from './click.js';
 import { $, make, store, calm, again, fretboard, flip, tempo } from './kit.js';
 import { SONGS, parse, shift, keyAfter, chordsIn, describe, TUNING } from './songs.js';
+import { fingers } from './ways.js';
 import { look } from './look.js';
 import { mine, local, search, load } from './find.js';
 import { refresh, outdated } from './fresh.js';
@@ -171,8 +172,11 @@ const shapesIn = () => keyAfter(song.key, by());
 const name = ch => shift(ch, by(), shapesIn());
 const chordButton = ch => { const b = make('button', { type: 'button', className: 'ch', textContent: name(ch) }); b.dataset.c = ch; return b; };
 
+// The guitar shape alone, small enough to stand beside the others or at the pointer.
+const mini = n => { const d = describe(n); return d ? fretboard(d.frets) + (d.plain ? '<small>Easier</small>' : '') : ''; };
+
 function render() {
-  $('used').replaceChildren(...chordsIn(parts).map(c => { const b = chordButton(c); b.className = 'pad'; return b; }));
+  peek(); $('used').replaceChildren(...chordsIn(parts).filter(c => describe(name(c))).map(c => { const b = chordButton(c); b.className = 'pad'; b.innerHTML += mini(name(c)); return b; }));
   $('sheet').replaceChildren(...parts.map(p => {
     if (p.type === 'part') return make('h3', { textContent: p.name });
     if (p.type === 'gap') return make('div', { className: 'gap' });
@@ -223,7 +227,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && so
 // The line being sung: the last one above a point two fifths down the screen.
 let marks = [], sung = null;
 function measure() { marks = [...$('sheet').querySelectorAll('.line')].map(e => [e.getBoundingClientRect().top + scrollY, e]); sung = null; }
-function follow() { const y = pos + innerHeight * 0.4; let i = marks.findIndex(m => m[0] > y); i = i < 0 ? marks.length - 1 : Math.max(0, i - 1); const e = marks[i]?.[1]; if (e !== sung) { sung?.classList.remove('now'); $('sheet').querySelector('.now')?.classList.remove('now'); e?.classList.add('now'); sung = e; } }
+function follow() { const y = pos + innerHeight * 0.4; let i = marks.findIndex(m => m[0] > y); i = i < 0 ? marks.length - 1 : Math.max(0, i - 1); const e = marks[i]?.[1]; if (e !== sung) { sung?.classList.remove('now'); $('sheet').querySelector('.now')?.classList.remove('now'); e?.classList.add('now'); sung = e; ready(e); } }
+// The row of shapes lights the chords of the line being sung, and brings them into view when the song has more than fit.
+function ready(line) {
+  const names = [...line?.querySelectorAll('.ch') ?? []].map(b => b.dataset.c), row = $('used'); if (!names.length) return;
+  const on = [...row.children].filter(b => { const is = names.includes(b.dataset.c); b.classList.toggle('near', is); return is; });
+  if (on.length) row.scrollTo({ left: on[0].offsetLeft - 24, behavior: calm ? 'auto' : 'smooth' });
+}
 function scroll(on) { if (rolling === on) return; rolling = on; pos = scrollY; rollLast = performance.now(); if (on) { tray = null; if (!wide.matches) hideShape(); measure(); follow(); requestAnimationFrame(roll); } update(); }
 function roll(now) {
   if (!rolling) return;
@@ -245,14 +255,23 @@ function piano(root, notes) {
 let shown = null; const wide = matchMedia('(min-width:1100px)');
 const hear = () => strumChord(name(shown), set.capo);
 function drawShape(c) {
-  if (!c) return hideShape(); shown = c; const n = name(c), d = describe(n), box = $('shape'); if (!d) return hideShape();
-  box.innerHTML = fretboard(d.frets) + '<div class="what"><strong></strong><small></small><button type="button" class="hear pad">Hear it</button></div>' + piano(d.root, d.notes) + '<button type="button" class="x" aria-label="Close chord shape">×</button>';
-  box.querySelector('strong').textContent = n; box.querySelector('small').textContent = d.plain ? 'Easier version' : set.capo ? `Capo ${set.capo}` : ''; box.querySelector('small').hidden = !box.querySelector('small').textContent;
+  if (!c) return hideShape(); shown = c; const n = name(c), d = describe(n), box = $('shape'); if (!d) return hideShape(); const { bar } = fingers(d.frets);
+  box.innerHTML = fretboard(d.frets, true) + '<div class="what"><strong></strong><small></small><button type="button" class="hear pad">Hear it</button></div>' + piano(d.root, d.notes) + '<button type="button" class="x" aria-label="Close chord shape">×</button>';
+  box.querySelector('strong').textContent = n; box.querySelector('small').textContent = [d.plain && 'Easier version', bar && `Barre on fret ${bar.fret}`, set.capo && `Capo ${set.capo}`].filter(Boolean).map(t => t.replaceAll(' ', '\u00a0')).join('. '); box.querySelector('small').hidden = !box.querySelector('small').textContent;
   box.querySelector('.hear').onclick = hear; box.querySelector('.x').onclick = hideShape; box.hidden = false; return true;
 }
 function showShape(c, from) { for (const e of $('song').querySelectorAll('.lit')) e.classList.remove('lit'); again(from, 'lit'); if (drawShape(c)) { hear(); $('say').textContent = name(c); } }
 function hideShape() { $('shape').hidden = true; shown = null; }
 $('song').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) showShape(b.dataset.c, b); });
+
+// With a mouse, resting on a chord shows its shape right there, without a sound. It lies in the page, so it moves with the words.
+const tip = document.body.appendChild(make('div', { id: 'peek', className: 'deck', hidden: true, ariaHidden: 'true' }));
+function peek(b) {
+  const svg = b ? mini(name(b.dataset.c)) : ''; tip.hidden = !svg; if (!svg) return; tip.innerHTML = svg;
+  const r = b.getBoundingClientRect(), roof = $('used').getBoundingClientRect().bottom, over = r.top - tip.offsetHeight - 6, top = over > Math.max(0, roof - 20) ? over : b.parentNode.getBoundingClientRect().bottom + 8;
+  tip.style.top = top + scrollY + 'px'; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, r.left + b.scrollWidth / 2 - tip.offsetWidth / 2)) + 'px';
+}
+$('sheet').addEventListener('pointerover', e => { if (e.pointerType === 'mouse') peek(e.target.closest('[data-c]')); }); $('sheet').addEventListener('pointerleave', () => peek());
 
 /* clean view */
 let idle; const stir = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); };
