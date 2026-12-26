@@ -444,7 +444,7 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
   nav a{flex-direction:column;gap:4px;min-height:58px;padding:0 0 5px;font-size:12px}
   nav svg{display:block}
   body:has(#q:focus,#lookup:focus) nav{opacity:0;pointer-events:none}
-  #hero{top:calc(var(--t) + clamp(86px,24svh - 26px,210px))}#again{text-wrap:balance;margin-top:10px}
+  #hero{top:clamp(80px,17svh,170px)}
   body.seek #hero{top:calc(78px + var(--t))}body.seek #hero>:not(.seek){display:none}
   body.seek #results{max-height:calc(var(--see,60vh) - 170px - var(--t));overflow-y:auto;overscroll-behavior:contain}
   h1{font-size:clamp(28px,9.1vw,60px);line-height:1.08;background-image:radial-gradient(110% 80% at 50% 118%,#ffb14d 0,#ffe3bd 38%,#0000 100%)}
