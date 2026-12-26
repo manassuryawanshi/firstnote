@@ -444,14 +444,13 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
   nav a{flex-direction:column;gap:4px;min-height:58px;padding:0 0 5px;font-size:12px}
   nav svg{display:block}
   body:has(#q:focus,#lookup:focus) nav{opacity:0;pointer-events:none}
-  #hero{top:clamp(76px,12vh,120px)}
+  #hero{top:clamp(80px,17svh,170px)}
   body.seek #hero{top:calc(78px + var(--t))}body.seek #hero>:not(.seek){display:none}
   body.seek #results{max-height:calc(var(--see,60vh) - 170px - var(--t));overflow-y:auto;overscroll-behavior:contain}
-  h1 .end{min-height:1.02em}
-  h1{font-size:clamp(42px,min(14.4vw,9.4svh),84px);background-image:radial-gradient(110% 80% at 50% 118%,#ffb14d 0,#ffe3bd 38%,#0000 100%)}h1 span{display:block}h1 br{display:none}
+  h1{font-size:clamp(28px,9.1vw,60px);line-height:1.08;background-image:radial-gradient(110% 80% at 50% 118%,#ffb14d 0,#ffe3bd 38%,#0000 100%)}
   #head::before{height:calc(70px + var(--t))}
   #find{height:64px;padding:0 8px 0 20px;gap:10px}#q{font-size:18px}#openit{width:48px;height:48px}
-  .door{min-height:48px;padding:0 14px;font-size:15px}#sub{margin-block:12px 20px;font-size:16px}
+  .door{min-height:48px;padding:0 14px;font-size:15px}#sub{margin-block:14px 24px;max-width:15em;font-size:17px}
   #sheet{line-height:1.2}
   .copy,.right .copy{padding:0 20px calc(108px + var(--b));justify-content:flex-end;gap:12px}.copy h2,.all .copy h2{max-width:none;font-size:clamp(34px,10.4vw,56px)}.copy p{max-width:none;font-size:17px;line-height:1.38}.all .copy{justify-content:flex-end}.spots{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}.spots a{position:static;translate:0!important}.shot{height:150svh}
   
@@ -559,3 +558,5 @@ div.keys{position:relative;height:clamp(120px,17vw,190px);margin-top:4px;touch-a
 #flow{position:absolute;z-index:-1;left:0;top:0;width:100%;pointer-events:none;mix-blend-mode:screen;transition:none!important}#home #flow{z-index:auto}
 /* Black in the piano's picture lets the falling light behind it through. */
 #c{mix-blend-mode:screen;mask:linear-gradient(#0000,#000 90px,#000 calc(100% - var(--end,90px)),#0000)}
+/* The smallest phones: three knobs and Scroll must share 300 dots. */
+@media(max-width:359px){#go{width:72px;font-size:16px}#row{gap:0}#row .dial{min-width:0;font-size:13px}#row .dial strong{display:block}}
