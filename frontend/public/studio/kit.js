@@ -3,6 +3,13 @@ import { fingers } from './ways.js';
 export const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
 export const store = { get: k => { try { return JSON.parse(localStorage.getItem('chordyn-' + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('chordyn-' + k, JSON.stringify(v)); } catch { /* private window: settings last until the page closes */ } } };
+// A mouse acts at once. A finger acts when it lifts, and only if it stayed put: otherwise it was scrolling. The course's rhythm pad (.big) can't wait.
+export function press(area, act, capture = false) {
+  let at = null;
+  area.addEventListener('pointerdown', e => { at = null; if (e.pointerType === 'mouse' || e.target.closest?.('.big')) act(e); else at = [e.clientX, e.clientY]; }, capture);
+  area.addEventListener('pointerup', e => { if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) < 10) act(e); at = null; }, capture);
+  area.addEventListener('pointercancel', () => { at = null; }, capture);
+}
 export const again = (e, name) => { e.classList.remove(name); void e.offsetWidth; e.classList.add(name); };
 export const pad = (text, press, cls = '') => make('button', { type: 'button', className: 'pad ' + cls, textContent: text, onclick: e => press(e.currentTarget) });
 export const readout = label => { const v = document.createTextNode(''); return { v, e: make('div', { className: 'read' }, make('small', { textContent: label }), v) }; };
