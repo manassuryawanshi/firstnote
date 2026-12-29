@@ -1,5 +1,5 @@
 // The Guitar page: a tuner that listens, the whole neck, and a pedalboard of chords.
-import { $, make, pad, choice, again, store, notes, list, menu, shape, how, calm } from './kit.js';
+import { $, make, pad, choice, again, store, notes, list, menu, shape, how, calm, flip } from './kit.js';
 import { bell } from './click.js';
 import { load, pluck, strum, wake } from './pluck.js';
 import { describe } from './songs.js';
@@ -17,16 +17,24 @@ const FRETS = 15;
 export const chordSound = (c, { delay = 0 } = {}) => { wake(); strumAt(describe(label(c)).frets.flatMap((f, i) => f < 0 ? [] : [TUNINGS[0][1][i] + f]), delay); };
 const strumAt = (list, delay = 0) => list.forEach((m, i) => pluck(m, 0.75, delay + i * 0.028));
 
-/* what to light: the notes of a chord or scale, as [string, fret] with string 0 the lowest */
-export function lights(tuning, root, set, from = null, one = false) {
-  const lo = from ?? 0, hi = from === null ? FRETS : from === 0 ? 4 : from + 3, out = []; let rooted = !one;
-  tuning.forEach((open, s) => { for (let f = lo; f <= hi; f++) { const step = ((open + f - root) % 12 + 12) % 12; if (!set.includes(step)) continue; if (!rooted && step !== 0) continue; rooted = true; out.push([s, f, step]); if (one) break; } }); return out;
+/* a scale on the neck, as [string, fret, step, finger] with string 0 the lowest */
+export const everywhere = (open, root, set) => open.flatMap((o, s) => Array.from({ length: FRETS + 1 }, (_, f) => [s, f, (o + f - root + 120) % 12]).filter(x => set.includes(x[2])));
+// Five shapes cover the neck. In each the hand stays put, and every string goes on where the one below it ended, so no note is missing or there twice.
+export function scaleShape(open, root, set, k) {
+  let lo = (root - open[0] + 120) % 12 + (set.includes(4) ? [0, 2, 4, 7, 9] : [0, 3, 5, 7, 10])[k] - 1; if (lo + 4 > FRETS) lo -= 12; lo = Math.max(0, lo);
+  let out = open.flatMap((o, s) => { const l = []; for (let f = lo; f < (s < 5 ? lo + open[s + 1] - o : lo + 5); f++) { const step = (o + f - root + 120) % 12; if (set.includes(step)) l.push([s, f, step]); } return l; });
+  const low = out.filter(x => x[1] === lo); if (lo && low.length === 1 && low[0][0] === 4 && open[4] - open[3] === 4) out = out.map(x => x === low[0] ? [3, lo + 4, x[2]] : x); // the little finger reaches it without moving the hand
+  const at = lo && low.length > 1 ? lo : lo + 1;
+  for (let s = 0; s < 6; s++) { const l = out.filter(x => x[0] === s && x[1]), from = Math.min(at, ...l.map(x => x[1])); let top = 5; for (const x of l.reverse()) x[3] = top = Math.max(1, Math.min(top - 1, x[1] - from + 1)); }
+  return out;
 }
-/* the neck itself, low string at the bottom like in a tab */
-export function neckOf(area, open, list, call) {
-  const line = (cls, v, n) => { const e = make('i', { className: cls }); e.style.setProperty(v, n); return e; };
-  area.replaceChildren(...Array.from({ length: FRETS + 1 }, (_, f) => line('fretline', '--f', f)), ...[3, 5, 7, 9, 12, 15].map(f => line('inlay' + (f === 12 ? ' double' : ''), '--f', f)), ...open.map((m, s) => line('wire', '--s', 5 - s)),
-    ...list.map(([s, f, step]) => { const b = make('button', { type: 'button', className: 'light' + (step ? '' : ' root'), textContent: call(step), ariaLabel: `${call(step)}, string ${6 - s}, fret ${f}`, onclick: () => { wake(); pluck(open[s] + f, 0.8); again(b, 'hit'); } }); b.style.setProperty('--s', 5 - s); b.style.setProperty('--f', f); b.at = [s, f]; return b; }));
+/* the neck itself, low string at the bottom like in a tab. It shows the frets from `from` to `to`, and the open strings only where a shape uses them. */
+export function neckOf(area, open, list, from, to, face, name) {
+  const line = (cls, v, n, t = '') => { const e = make('i', { className: cls, textContent: t }); e.style.setProperty(v, n); return e; }, nut = from === 0, on = f => f - from;
+  area.style.setProperty('--n', to - from); area.classList.toggle('mid', !nut);
+  area.replaceChildren(...Array.from({ length: to - from + 1 }, (_, f) => line('fretline' + (nut && !f ? ' nut' : ''), '--f', f)), ...[3, 5, 7, 9, 12, 15].filter(f => f > from && f <= to).map(f => line('inlay' + (f === 12 ? ' double' : ''), '--f', on(f))), ...open.flatMap((m, s) => [line('wire', '--s', 5 - s), line('name', '--s', 5 - s, SEMI[m % 12])]),
+    ...Array.from({ length: to - from }, (_, i) => line('num', '--f', i + 1, from + i + 1)), ...(nut && list.some(x => !x[1]) ? [line('num open', '--f', 0, 'Open')] : []),
+    ...list.map(x => { const [s, f, step] = x, b = make('button', { type: 'button', className: 'light' + (step ? '' : ' root') + (f ? '' : ' free'), textContent: face(x), ariaLabel: `${name(step)}, string ${6 - s}, ${f ? 'fret ' + f : 'open'}`, onclick: () => { wake(); pluck(open[s] + f, 0.8); again(b, 'hit'); } }); b.style.setProperty('--s', 5 - s); b.style.setProperty('--f', on(f)); b.at = x; return b; }));
 }
 /* one stompbox: step on it to play, tap its name to change the chord */
 export function stompbox(c, { press, edit, tools = [], lit = false, on = false }) {
@@ -42,7 +50,7 @@ export function mount(page) {
     <section id="p-tuner"><h2>Get in tune.</h2>${how('Press Listen and allow the microphone.', 'Play one string.', 'Turn its peg until the needle stands straight.')}
     <div class="unit"><div class="glass tuner"><svg id="meter" viewBox="0 0 400 236" aria-hidden="true"></svg><b id="note">E</b><p id="advice"></p></div><div class="panel"></div></div></section>
     <section id="p-ways"><h2>Every way to play a chord.</h2>${how('Pick a note and a type of chord.', 'Put your fingers on the numbers.', 'Press Strum and compare.')}<div class="trio"><div class="left"></div><div class="mid"><div class="unit"><div class="glass"></div><div class="panel"></div></div></div><div class="right"></div></div></section>
-    <section id="p-neck"><h2>Solo over anything.</h2>${how('Pick the key of your song and a scale.', 'Press Play the scale to hear it.', 'Play the lit notes in any order. They all fit.')}<div class="unit"><div class="glass neckbox"><div class="neck"></div></div><div class="panel tall"></div></div></section>
+    <section id="p-neck"><h2>Solo over anything.</h2>${how('Pick the key of your song and a scale.', 'Put your fingers on the numbers.', 'Press Play and follow the light.')}<div class="unit"><div class="glass"><p class="now" id="scalenow"></p><div class="neckbox"><div class="neck"></div></div></div><div class="panel tall"></div></div></section>
     <section id="p-board"><h2>Step on a chord.</h2>${how('Tap chords to line up pedals.', 'Step on one to hear it. Tap its name to change it.', 'Press Play to run them in order.')}<div class="unit low adding"></div><div class="board"></div><div class="unit low editor" hidden></div><div class="unit low chain"></div></section>`;
   // The six strings behind the opening. Passing over one moves it, pressing one plays it.
   { const all = [...page.querySelectorAll('.wires6 i')], area = $('g-open'), at = e => all.findIndex(w => { const r = w.getBoundingClientRect(); return Math.abs(e.clientY - r.top - r.height / 2) < 16; }); let was = -1;
@@ -102,13 +110,25 @@ export function mount(page) {
   mid.append(strip); chord();
 
   /* the neck */
-  const n = { root: 9, scale: 3, from: 0, ...store.get('neck') }, area = page.querySelector('.neck'), WHERE = [null, 0, 2, 4, 7, 9, 12], call = () => names(n.root, SCALES[n.scale][1]);
-  function neck() { store.set('neck', n); const st = SCALES[n.scale][1], c = call(); neckOf(area, open(), lights(open(), n.root, st, WHERE[n.from]), step => c[st.indexOf(step)]); }
-  // On a phone the neck is wider than the screen: slide it to the note that sounds.
+  const n = { root: 9, scale: 3, shape: 0, slow: true, ...store.get('neck') }, area = page.querySelector('.neck'), tell = $('scalenow'), set = () => SCALES[n.scale][1], ALL = 5;
+  const call = step => names(n.root, set())[set().indexOf(step)], frets = l => l.map(x => x[1]), box = k => scaleShape(open(), n.root, set(), k);
+  const span = l => { const f = frets(l).filter(Boolean), a = Math.min(...f), b = Math.max(...f); return frets(l).includes(0) ? `open to ${b}` : `${a} to ${b}`; };
+  const idle = () => { const title = `${ROOTS[n.root]} ${SCALES[n.scale][0].toLowerCase()}`; tell.replaceChildren(make('strong', { textContent: title }), n.shape === ALL ? 'Every note that fits, on the whole neck' : `Shape ${n.shape + 1}. The light dots are ${ROOTS[n.root]}, the home note`); };
+  function neck() {
+    clearTimeout(run); store.set('neck', n); const l = n.shape === ALL ? everywhere(open(), n.root, set()) : box(n.shape), f = frets(l), low = Math.min(...f);
+    if (n.shape === ALL) neckOf(area, open(), l, 0, FRETS, x => call(x[2]), call); else { const from = low < 2 ? 0 : low - 1; neckOf(area, open(), l, from, Math.max(from + 5, ...f), x => x[3] ?? '', call); }
+    area.classList.toggle('whole', n.shape === ALL); [...where.children].forEach((b, i) => i < ALL && b.replaceChildren(`Shape ${i + 1}`, make('small', { textContent: 'Frets ' + span(box(i)) }))); idle();
+  }
+  // On a phone the whole neck is wider than the screen: slide it to the note that sounds.
   const slide = e => { const box = area.parentElement; if (e && box.scrollWidth > box.clientWidth) box.scrollTo({ left: area.offsetLeft + e.offsetLeft - box.clientWidth / 2, behavior: calm ? 'auto' : 'smooth' }); };
-  const playNeck = pad('Play the scale', () => { clearTimeout(run); wake(); const b = [...area.querySelectorAll('.light')].sort((x, y) => open()[x.at[0]] + x.at[1] - open()[y.at[0]] - y.at[1] || y.at[0] - x.at[0]); // the same note twice: the one nearer the open strings, as a hand would play it
-    let i = 0; const seen = new Set(), up = b.filter(x => { const m = open()[x.at[0]] + x.at[1]; return !seen.has(m) && seen.add(m); }); (function next() { const x = up[i++]; if (!x || page.hidden) return; pluck(open()[x.at[0]] + x.at[1], 0.8); again(x, 'hit'); slide(x); run = setTimeout(next, 230); })(); }, 'go');
-  page.querySelector('#p-neck .panel').append(playNeck, notes(() => n.root, v => { n.root = v; neck(); }), menu('Scale', SCALES.map(s => s[0]), () => n.scale, v => { n.scale = v; neck(); }), choice('Where on the neck', ['All', 'Open', '2', '4', '7', '9', '12'], () => n.from, v => { n.from = v; neck(); slide(area.querySelector('.light')); })); neck();
+  // From the lowest home note up to the top of the shape and back home, as a teacher would play it.
+  const playNeck = pad('Play the scale', () => {
+    clearTimeout(run); wake(); const high = x => open()[x[0]] + x[1], up = box(n.shape % ALL).sort((x, y) => high(x) - high(y)), way = up.slice(up.findIndex(x => !x[2])), all = [...way, ...way.slice(0, -1).reverse()]; let i = 0;
+    (function next() { const x = all[i++]; if (!x || page.hidden) return idle(); const [s, f, step, finger] = x, b = [...area.querySelectorAll('.light')].find(e => e.at[0] === s && e.at[1] === f); pluck(high(x), 0.8); again(b, 'hit'); slide(b);
+      tell.replaceChildren(make('strong', { textContent: call(step) }), f ? `String ${6 - s}, fret ${f}, ${FINGER[finger].toLowerCase()} finger` : `String ${6 - s}, open. No finger`); run = setTimeout(next, n.slow ? 900 : 330); })();
+  }, 'go');
+  const where = choice('Where on the neck', ['1', '2', '3', '4', '5', 'Whole neck'], () => n.shape, v => { n.shape = v; neck(); }); where.classList.add('shapes');
+  page.querySelector('#p-neck .panel').append(where, playNeck, flip('Slowly', () => n.slow, v => { n.slow = v; store.set('neck', n); }), notes(() => n.root, v => { n.root = v; neck(); }), menu('Scale', SCALES.map(s => s[0]), () => n.scale, v => { n.scale = v; neck(); })); neck();
 
   /* pedalboard */
   const row = page.querySelector('.board'), editor = page.querySelector('.editor'); let editing = -1, ch = { row: [] };
