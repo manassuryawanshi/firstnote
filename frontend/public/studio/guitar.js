@@ -43,14 +43,14 @@ export function stompbox(c, { press, edit, tools = [], lit = false, on = false }
 }
 
 export function mount(page) {
-  let tuning = store.get('tuning') ?? 0, stop = null, deaf = 0, done = new Set(), last = -1, calmly = 0, run = 0;
+  let tuning = store.get('tuning') ?? 0, stop = null, deaf = 0, done = new Set(), last = -1, calmly = 0, run = 0, going = false;
   const open = () => TUNINGS[tuning][1], standard = () => tuning === 0;
   page.style.setProperty('--c', 'var(--pink)');
   page.innerHTML = `<section class="opening" id="g-open"><div class="wires6">${'<i></i>'.repeat(6)}</div><h1>Everything your guitar needs.</h1><p class="lead">Tune it, find a chord, learn the neck, and play a progression.</p></section>
     <section id="p-tuner"><h2>Get in tune.</h2>${how('Press Listen and allow the microphone.', 'Play one string.', 'Turn its peg until the needle stands straight.')}
     <div class="unit"><div class="glass tuner"><svg id="meter" viewBox="0 0 400 236" aria-hidden="true"></svg><b id="note">E</b><p id="advice"></p></div><div class="panel"></div></div></section>
     <section id="p-ways"><h2>Every way to play a chord.</h2>${how('Pick a note and a type of chord.', 'Put your fingers on the numbers.', 'Press Strum and compare.')}<div class="trio"><div class="left"></div><div class="mid"><div class="unit"><div class="glass"></div><div class="panel"></div></div></div><div class="right"></div></div></section>
-    <section id="p-neck"><h2>Solo over anything.</h2>${how('Pick the key of your song and a scale.', 'Put your fingers on the numbers.', 'Press Play and follow the light.')}<div class="unit"><div class="glass"><p class="now" id="scalenow"></p><div class="neckbox"><div class="neck"></div></div></div><div class="panel tall"></div></div></section>
+    <section id="p-neck"><h2>Solo over anything.</h2>${how('Pick the key of your song and a scale.', 'Put your fingers on the numbers. 1 is your index.', 'Press Play and follow the light.')}<div class="unit"><div class="glass"><p class="now" id="scalenow"></p><div class="neckbox"><div class="neck"></div></div></div><div class="panel tall"></div></div></section>
     <section id="p-board"><h2>Step on a chord.</h2>${how('Tap chords to line up pedals.', 'Step on one to hear it. Tap its name to change it.', 'Press Play to run them in order.')}<div class="unit low adding"></div><div class="board"></div><div class="unit low editor" hidden></div><div class="unit low chain"></div></section>`;
   // The six strings behind the opening. Passing over one moves it, pressing one plays it.
   { const all = [...page.querySelectorAll('.wires6 i')], area = $('g-open'), at = e => all.findIndex(w => { const r = w.getBoundingClientRect(); return Math.abs(e.clientY - r.top - r.height / 2) < 16; }); let was = -1;
@@ -90,7 +90,7 @@ export function mount(page) {
   const c = { root: 0, kind: '', ...store.get('ways') }, W = page.querySelector('#p-ways'), [left, mid, right] = ['.left', '.mid', '.right'].map(q => W.querySelector(q)); let all = [], at = 0;
   const kinds = () => BOOK.findIndex(b => b[1] === c.kind), roots = notes(() => c.root, i => { c.root = i; chord(); }), types = list('Type of chord', BOOK.map(b => [b[0], b[2]]), kinds, i => { c.kind = BOOK[i][1]; chord(); }); left.append(roots, types);
   const strip = make('div', { className: 'strip', role: 'group', ariaLabel: 'Ways to play it' }), midi = w => w.frets.flatMap((f, s) => f < 0 ? [] : [open()[s] + f]), board = mid.querySelector('.glass');
-  const ring = (w, slow) => { wake(); clearTimeout(run); w.frets.forEach((f, s) => { if (f < 0) return; const n = w.frets.slice(0, s).filter(x => x >= 0).length, t = n * (slow ? 420 : 28); pluck(open()[s] + f, 0.78, t / 1000); setTimeout(() => board.querySelectorAll(`[data-s="${s}"]`).forEach(e => again(e, 'hit')), t); }); };
+  const ring = (w, slow) => { wake(); halt(); w.frets.forEach((f, s) => { if (f < 0) return; const n = w.frets.slice(0, s).filter(x => x >= 0).length, t = n * (slow ? 420 : 28); pluck(open()[s] + f, 0.78, t / 1000); setTimeout(() => board.querySelectorAll(`[data-s="${s}"]`).forEach(e => again(e, 'hit')), t); }); };
   mid.querySelector('.panel').append(pad('Strum', () => ring(all[at]), 'go'), pad('One string at a time', () => ring(all[at], true)), tunes[1]);
   const FINGER = ['', 'Index', 'Middle', 'Ring', 'Little'], and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1);
   function chord() {
@@ -112,19 +112,20 @@ export function mount(page) {
   /* the neck */
   const n = { root: 9, scale: 3, shape: 0, slow: true, ...store.get('neck') }, area = page.querySelector('.neck'), tell = $('scalenow'), set = () => SCALES[n.scale][1], ALL = 5;
   const call = step => names(n.root, set())[set().indexOf(step)], frets = l => l.map(x => x[1]), box = k => scaleShape(open(), n.root, set(), k);
-  const span = l => { const f = frets(l).filter(Boolean), a = Math.min(...f), b = Math.max(...f); return frets(l).includes(0) ? `open to ${b}` : `${a} to ${b}`; };
-  const idle = () => { const title = `${ROOTS[n.root]} ${SCALES[n.scale][0].toLowerCase()}`; tell.replaceChildren(make('strong', { textContent: title }), n.shape === ALL ? 'Every note that fits, on the whole neck' : `Shape ${n.shape + 1}. The light dots are ${ROOTS[n.root]}, the home note`); };
+  const span = l => { const f = frets(l).filter(Boolean), a = Math.min(...f), b = Math.max(...f); return frets(l).includes(0) ? `Open to ${b}` : `Frets ${a} to ${b}`; };
+  const idle = () => { const title = `${ROOTS[n.root]} ${SCALES[n.scale][0].toLowerCase()}`; tell.replaceChildren(make('strong', { textContent: title }), n.shape === ALL ? 'Every note that fits, on the whole neck' : `Shape ${n.shape + 1}. Light dots are ${ROOTS[n.root]}, the home note`); };
+  function halt() { clearTimeout(run); if (going) { going = false; playNeck.textContent = 'Play the scale'; idle(); } }
   function neck() {
-    clearTimeout(run); store.set('neck', n); const l = n.shape === ALL ? everywhere(open(), n.root, set()) : box(n.shape), f = frets(l), low = Math.min(...f);
+    halt(); store.set('neck', n); const l = n.shape === ALL ? everywhere(open(), n.root, set()) : box(n.shape), f = frets(l), low = Math.min(...f);
     if (n.shape === ALL) neckOf(area, open(), l, 0, FRETS, x => call(x[2]), call); else { const from = low < 2 ? 0 : low - 1; neckOf(area, open(), l, from, Math.max(from + 5, ...f), x => x[3] ?? '', call); }
-    area.classList.toggle('whole', n.shape === ALL); [...where.children].forEach((b, i) => i < ALL && b.replaceChildren(`Shape ${i + 1}`, make('small', { textContent: 'Frets ' + span(box(i)) }))); idle();
+    area.classList.toggle('whole', n.shape === ALL); [...where.children].forEach((b, i) => i < ALL && b.replaceChildren(`Shape ${i + 1}`, make('small', { textContent: span(box(i)) }))); idle();
   }
   // On a phone the whole neck is wider than the screen: slide it to the note that sounds.
   const slide = e => { const box = area.parentElement; if (e && box.scrollWidth > box.clientWidth) box.scrollTo({ left: area.offsetLeft + e.offsetLeft - box.clientWidth / 2, behavior: calm ? 'auto' : 'smooth' }); };
   // From the lowest home note up to the top of the shape and back home, as a teacher would play it.
   const playNeck = pad('Play the scale', () => {
-    clearTimeout(run); wake(); const high = x => open()[x[0]] + x[1], up = box(n.shape % ALL).sort((x, y) => high(x) - high(y)), way = up.slice(up.findIndex(x => !x[2])), all = [...way, ...way.slice(0, -1).reverse()]; let i = 0;
-    (function next() { const x = all[i++]; if (!x || page.hidden) return idle(); const [s, f, step, finger] = x, b = [...area.querySelectorAll('.light')].find(e => e.at[0] === s && e.at[1] === f); pluck(high(x), 0.8); again(b, 'hit'); slide(b);
+    if (going) return halt(); going = true; playNeck.textContent = 'Stop'; wake(); const high = x => open()[x[0]] + x[1], up = box(n.shape % ALL).sort((x, y) => high(x) - high(y)), way = up.slice(up.findIndex(x => !x[2])), all = [...way, ...way.slice(0, -1).reverse()]; let i = 0;
+    (function next() { const x = all[i++]; if (!x || page.hidden) return halt(); const [s, f, step, finger] = x, b = [...area.querySelectorAll('.light')].find(e => e.at[0] === s && e.at[1] === f); pluck(high(x), 0.8); again(b, 'hit'); slide(b);
       tell.replaceChildren(make('strong', { textContent: call(step) }), f ? `String ${6 - s}, fret ${f}, ${FINGER[finger].toLowerCase()} finger` : `String ${6 - s}, open. No finger`); run = setTimeout(next, n.slow ? 900 : 330); })();
   }, 'go');
   const where = choice('Where on the neck', ['1', '2', '3', '4', '5', 'Whole neck'], () => n.shape, v => { n.shape = v; neck(); }); where.classList.add('shapes');
@@ -139,5 +140,5 @@ export function mount(page) {
         tools: [small('‹', 'Move left', () => { editing = -1; ch.change(s => { const r = s.rows[s.row];[r[i - 1], r[i]] = [r[i], r[i - 1]]; }); }, !i), small('×', 'Take this pedal off', () => { editing = -1; ch.change(s => s.rows[s.row].splice(i, 1)); }), small('›', 'Move right', () => { editing = -1; ch.change(s => { const r = s.rows[s.row];[r[i + 1], r[i]] = [r[i], r[i + 1]]; }); }, i === ch.row.length - 1)] })),
         make('button', { type: 'button', className: 'add soft', onclick: () => { ch.change(s => s.rows[s.row].push({ ...(ch.row.at(-1) ?? { root: 0, kind: '' }) })); editing = ch.row.length - 1; ch.start(); } }, make('b', { textContent: '+' }), ch.row.length ? 'Add a pedal' : 'Add your first pedal')); } });
   page.querySelector('#p-board .chain').append(ch.panel, ch.moods); page.querySelector('.adding').append(ch.top); ch.start();
-  load(); return { enter(what) { const w = wish(what); if (!w) return; if (w.scale === undefined) { Object.assign(c, w); chord(); } else { Object.assign(n, w); page.querySelectorAll('#p-neck .panel>*').forEach(e => e.show?.()); neck(); } }, leave() { if (stop) ear.click(); ch.stop(); clearTimeout(run); }, at: { tuner: 'p-tuner', fretboard: 'p-ways', chords: 'p-ways', chord: 'p-ways', scales: 'p-neck', scale: 'p-neck', pedals: 'p-board' } };
+  load(); return { enter(what) { const w = wish(what); if (!w) return; if (w.scale === undefined) { Object.assign(c, w); chord(); } else { Object.assign(n, w); page.querySelectorAll('#p-neck .panel>*').forEach(e => e.show?.()); neck(); } }, leave() { if (stop) ear.click(); ch.stop(); halt(); }, at: { tuner: 'p-tuner', fretboard: 'p-ways', chords: 'p-ways', chord: 'p-ways', scales: 'p-neck', scale: 'p-neck', pedals: 'p-board' } };
 }
