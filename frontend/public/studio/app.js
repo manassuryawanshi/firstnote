@@ -5,7 +5,7 @@ import { home as build } from './home.js';
 import { note } from './note.js';
 import { flow } from './flow.js';
 import { clicks, tick as click } from './click.js';
-import { $, make, store, calm, again, fretboard, flip, tempo } from './kit.js';
+import { $, make, store, calm, again, press, fretboard, flip, tempo } from './kit.js';
 import { SONGS, parse, shift, keyAfter, chordsIn, describe, TUNING } from './songs.js';
 import { fingers } from './ways.js';
 import { look } from './look.js';
@@ -98,11 +98,12 @@ addEventListener('pointermove', e => {
 });
 const points = new Map();
 // Moving over the strings lights them silently. Pressing or touching plays them.
-home.addEventListener('pointerdown', e => { if (e.target !== canvas) return; $('q').blur(); wake(); points.set(e.pointerId, [e.clientX, e.clientY, true]); strings.reach(e.clientX, e.clientY, true); touch(e.clientX - 14, e.clientY, e.clientX + 14, e.clientY, true); });
+home.addEventListener('pointerdown', e => { if (e.target !== canvas) return; $('q').blur(); wake(); points.set(e.pointerId, [e.clientX, e.clientY, true]); strings.reach(e.clientX, e.clientY, true); });
+press(home, e => { if (e.target === canvas) touch(e.clientX - 14, e.clientY, e.clientX + 14, e.clientY, true); });
 addEventListener('pointermove', e => {
   if (home.hidden || leave) return; const p = points.get(e.pointerId), y = e.clientY;
   if (e.pointerType === 'mouse' || p) { strings.reach(e.clientX, y, e.target === canvas); if (e.pointerType === 'mouse') { strings.light(e.clientX, y); const b = $('find').getBoundingClientRect(); $('find').style.setProperty('--mx', e.clientX - b.left + 'px'); $('find').style.setProperty('--my', y - b.top + 'px'); } seen = 1; run(); }
-  if (p) touch(p[0], p[1], e.clientX, y, p[2]);
+  if (p) touch(p[0], p[1], e.clientX, y, p[2] && (e.pointerType === 'mouse' || Math.abs(e.clientX - p[0]) > Math.abs(y - p[1]))); // a finger going up or down is scrolling
   if (p || e.pointerType === 'mouse') points.set(e.pointerId, [e.clientX, y, p?.[2] ?? false]);
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType === 'mouse') { const p = points.get(e.pointerId); if (p) p[2] = false; } else { points.delete(e.pointerId); strings.reach(e.clientX, e.clientY, false); } });

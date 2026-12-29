@@ -1,5 +1,5 @@
 // The Guitar page: a tuner that listens, the whole neck, and a pedalboard of chords.
-import { $, make, pad, choice, again, store, notes, list, menu, shape, how, calm, flip } from './kit.js';
+import { $, make, pad, choice, again, press, store, notes, list, menu, shape, how, calm, flip } from './kit.js';
 import { bell } from './click.js';
 import { load, pluck, strum, wake } from './pluck.js';
 import { describe } from './songs.js';
@@ -55,7 +55,7 @@ export function mount(page) {
     <section id="p-board"><h2>Step on a chord.</h2>${how('Tap chords to line up pedals.', 'Step on one to hear it. Tap its name to change it.', 'Press Play to run them in order.')}<div class="unit low adding"></div><div class="board"></div><div class="unit low editor" hidden></div><div class="unit low chain"></div></section>`;
   // The six strings behind the opening. Passing over one moves it, pressing one plays it.
   { const all = [...page.querySelectorAll('.wires6 i')], area = $('g-open'), at = e => all.findIndex(w => { const r = w.getBoundingClientRect(); return Math.abs(e.clientY - r.top - r.height / 2) < 16; }); let was = -1;
-    area.addEventListener('pointermove', e => { const i = at(e); if (i >= 0 && i !== was && !calm) again(all[i], 'hit'); was = i; }); area.addEventListener('pointerdown', e => { const i = at(e); if (i < 0 || e.target.closest('a')) return; wake(); pluck(TUNINGS[0][1][5 - i], 0.8); again(all[i], 'hit'); }); }
+    area.addEventListener('pointermove', e => { const i = at(e); if (i >= 0 && i !== was && !calm) again(all[i], 'hit'); was = i; }); press(area, e => { const i = at(e); if (i < 0 || e.target.closest('a')) return; wake(); pluck(TUNINGS[0][1][5 - i], 0.8); again(all[i], 'hit'); }); }
 
   /* tuner: a needle that stands straight when the string is right */
   const tunePanel = page.querySelector('#p-tuner .panel'), advice = $('advice'), glass = page.querySelector('.tuner'), meter = $('meter'), MOST = 50, TURN = 58;

@@ -1,6 +1,6 @@
 // The sound of the hardware itself: rubber pads, clicking knobs, the little switch. Quiet, and silent in Clean view.
 import { awaken, burst, tone } from './audio.js';
-import { store } from './kit.js';
+import { again, press, store } from './kit.js';
 let on = store.get('clicks') ?? true, last = 0;
 const may = () => { if (!on || document.body.classList.contains('pure')) return false; awaken(); return true; };
 export const tick = () => { const now = performance.now(); if (now - last < 18 || !may()) return; last = now; burst({ long: 0.007, loud: 0.3, freq: 3600, q: 2.5 }); tone({ long: 0.014, loud: 0.055, from: 1500, to: 900, type: 'triangle' }); };
@@ -10,7 +10,7 @@ export const stomp = () => { if (may()) { burst({ long: 0.02, loud: 0.34, freq: 
 export const bell = () => { awaken(); tone({ long: 0.5, loud: 0.09, from: 1318.5 }); tone({ at: 0.09, long: 0.8, loud: 0.08, from: 1975.5 }); };
 export const clicks = value => { if (value !== undefined) { on = value; store.set('clicks', on); } return on; };
 let pressed = null;
-addEventListener('pointerdown', e => { const b = e.target.closest?.('.pad,#head nav a'); if (!b || b.disabled) return; pressed = b; b.classList.contains('stomp') ? stomp() : down(); }, true);
+press(window, e => { const b = e.target.closest?.('.pad,#head nav a'); if (!b || b.disabled) return; if (e.type === 'pointerdown') pressed = b; else if (b.matches('.pad')) again(b, 'hit'); b.classList.contains('stomp') ? stomp() : down(); }, true);
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (pressed) up(); pressed = null; }, true);
 addEventListener('keydown', e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.pad,#head nav a')) down(); }, true);
-addEventListener('pointerdown', e => { if (e.target.closest?.('.soft')) tick(); }, true);
+press(window, e => { if (e.target.closest?.('.soft')) tick(); }, true);
