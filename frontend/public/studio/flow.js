@@ -13,20 +13,22 @@ void main(){
   c.x/=mix(1.,uSlant,clamp((c.y+uBox.w)/(2.*uBox.w),0.,1.)); // a piano seen from above is wider at the front
   vec2 q=abs(c)-uBox.zw+uRound; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uRound;
   float reach=max(0.,uAge-.55)*620., up=top-p.y, L=0., hot=0.;
+  // s: how far round the edge from where it landed
+  vec2 K=uBox.zw-uRound, near_=clamp(c,-K,K), v=c-near_; float half_=2.*(K.x+K.y)+3.1416*uRound, round_=uRound*atan(abs(v.x)+1e-4,-v.y)+near_.y+K.y+(v.y<0.?abs(near_.x):2.*K.x-abs(near_.x));
+  float s=(c.x<0.?-round_:round_)-uLand+uBox.x;
   // The fall: a thin stream that sways, thins as it speeds up, and spreads where it lands.
   float sway=sin(p.y*.011-uT*1.5)*5.+sin(p.y*.027-uT*2.7)*2.2, x=p.x-uLand-sway*smoothstep(0.,90.,up);
-  if(up>-160.){ float below=min(1.,exp(up/38.)); up=max(up,0.);
-    float run=smoothstep(0.,60.,p.y+40.)*smoothstep(-60.,0.,uFrom+uAge/.55*(top-uFrom+60.)-p.y), splash=exp(-up/11.);
-    float w=1.6+1.5*noise(vec2(3.,p.y*.02-uT*3.4))+44.*splash*splash, a=abs(x);
+  if(up>-220.){ float off=max(d,0.), touch=smoothstep(46.,0.,off), below=1./(1.+exp(-(up+34.)/17.)); up=max(up,0.); // the splash follows the edge, so it bends round a corner instead of running on past it
+    float run=smoothstep(0.,60.,p.y+40.)*smoothstep(-60.,0.,uFrom+uAge/.55*(top-uFrom+60.)-p.y), splash=exp(-off/11.);
+    float w=1.6+1.5*noise(vec2(3.,p.y*.02-uT*3.4))+44.*splash*splash, a=mix(abs(x),abs(s),touch);
     float beads=.55+.75*noise(vec2(x*.05,p.y*.013-uT*3.8)), near=mix(.34,1.,smoothstep(420.,20.,up));
-    run*=below; hot+=exp(-a*a/(w*w))*run*near*beads*pow(below,7.); L+=(exp(-a/13.)*.34+exp(-a/60.)*.13+exp(-a/190.)*.05)*run*near*(.75+.35*beads);
+    hot+=exp(-a*a/(w*w))*run*near*beads*mix(below*below,1.,touch); run*=below; L+=(exp(-a/13.)*.34+exp(-a/60.)*.13+exp(-a/190.)*.05)*run*near*(.75+.35*beads);
     float veil=noise(vec2(x*.035+40.,p.y*.006-uT*1.9))*noise(vec2(x*.09,p.y*.012-uT*2.6)); L+=veil*exp(-a*a/(5200.+up*30.))*.42*run*near; // threads of the same water, further back
   }
   // On the panel: a film that runs out from where it landed, over the corners and down the sides.
   if(d>-1.5){
-    // s: how far round the edge from where it landed; way: which way round, blended where the two streams meet
-    vec2 K=uBox.zw-uRound, k=clamp(c,-K,K), v=c-k; float half_=2.*(K.x+K.y)+3.1416*uRound, round_=uRound*atan(abs(v.x)+1e-4,-v.y)+k.y+K.y+(v.y<0.?abs(k.x):2.*K.x-abs(k.x));
-    float s=(c.x<0.?-round_:round_)-uLand+uBox.x; s-=2.*half_*floor(s/(2.*half_)+.5); float way=sign(s); s=abs(s); way=.5+.5*way*smoothstep(0.,40.,min(s,half_-s));
+    // way: which way round, blended where the two streams meet
+    s-=2.*half_*floor(s/(2.*half_)+.5); float way=sign(s); s=abs(s); way=.5+.5*way*smoothstep(0.,40.,min(s,half_-s));
     float wave=mix(noise(vec2(s*.013-uT*.95,-7.)),noise(vec2(s*.013-uT*.95,7.)),way), lump=mix(noise(vec2(s*.034-uT*1.7,17.)),noise(vec2(s*.034-uT*1.7,23.)),way), film=.9+7.*wave*wave*wave+2.2*lump*lump*exp(-s/420.);
     float wet=smoothstep(0.,70.,reach-s)*exp(-s/(uBox.z*.85+130.)); float e=max(0.,d);
     hot+=smoothstep(film+1.3,film-.9,e)*wet*(.6+.6*wave); L+=(exp(-e/7.)*.5+exp(-e/26.)*.3+exp(-e/90.)*.11)*wet*(.6+.7*wave);
